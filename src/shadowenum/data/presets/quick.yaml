@@ -1,0 +1,10 @@
+name: quick
+description: Passive OSINT collection and DNS resolution only (no brute force, no active scans).
+bruteforce: false
+osint: true
+shodan: false
+internetdb: false
+nmap: false
+takeover: false
+takeover_http: false
+analyzer: false

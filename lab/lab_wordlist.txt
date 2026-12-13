@@ -1,0 +1,16 @@
+# Wordlist for the local ShadowEnum lab (lab.test and wild.lab.test)
+www
+ssh
+ftp
+telnet
+db
+dangling
+takeover
+real
+fake1
+fake2
+admin
+dev
+staging
+mail
+api

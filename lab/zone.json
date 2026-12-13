@@ -1,0 +1,19 @@
+{
+  "ttl": 60,
+  "a_records": {
+    "www.lab.test": ["127.0.1.11"],
+    "ssh.lab.test": ["127.0.1.10"],
+    "ftp.lab.test": ["127.0.1.12"],
+    "telnet.lab.test": ["127.0.1.13"],
+    "db.lab.test": ["127.0.1.14"],
+    "claim-me.unclaimed-service.lab.test": ["127.0.1.15"],
+    "real.wild.lab.test": ["127.0.1.77"]
+  },
+  "cname_records": {
+    "dangling.lab.test": "missing-target.unclaimed.lab.test.",
+    "takeover.lab.test": "claim-me.unclaimed-service.lab.test."
+  },
+  "wildcards": {
+    "*.wild.lab.test": ["127.0.1.99"]
+  }
+}

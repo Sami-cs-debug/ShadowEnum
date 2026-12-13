@@ -1,0 +1,4 @@
+# Authorized local lab scope for ShadowEnum Analyzer
+# Contains ONLY local loopback lab names and addresses (127.0.1.0/24).
+lab.test
+127.0.1.0/24

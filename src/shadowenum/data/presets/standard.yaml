@@ -1,0 +1,10 @@
+name: standard
+description: DNS brute force, OSINT, Shodan InternetDB enrichment, and defensive rules analyzer.
+bruteforce: true
+osint: true
+shodan: false
+internetdb: true
+nmap: false
+takeover: false
+takeover_http: false
+analyzer: true

@@ -1,0 +1,29 @@
+[
+  {
+    "rule_id": "SVC-MYSQL-001",
+    "title": "MySQL or MariaDB database exposed",
+    "category": "exposed_service",
+    "action_type": "harden",
+    "severity": "high",
+    "source": "nmap",
+    "confidence": "high"
+  },
+  {
+    "rule_id": "SVC-TELNET-001",
+    "title": "Telnet exposed",
+    "category": "legacy_protocol",
+    "action_type": "harden",
+    "severity": "high",
+    "source": "nmap",
+    "confidence": "medium"
+  },
+  {
+    "rule_id": "SVC-FTP-001",
+    "title": "FTP clear-text file transfer exposed",
+    "category": "legacy_protocol",
+    "action_type": "harden",
+    "severity": "medium",
+    "source": "nmap",
+    "confidence": "high"
+  }
+]

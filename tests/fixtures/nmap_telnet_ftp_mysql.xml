@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE nmaprun>
+<nmaprun scanner="nmap" args="nmap -sT -sV -Pn -T3 --top-ports 100 -oX - --host-timeout 120s 127.0.1.99" start="1740823260" version="7.94" xmloutputversion="1.05">
+  <host starttime="1740823260" endtime="1740823268">
+    <status state="up" reason="user-set" reason_ttl="0"/>
+    <address addr="127.0.1.99" addrtype="ipv4"/>
+    <ports>
+      <port protocol="tcp" portid="21">
+        <state state="open" reason="syn-ack" reason_ttl="64"/>
+        <service name="ftp" product="vsftpd" version="3.0.5" ostype="Unix" method="probed" conf="10">
+          <cpe>cpe:/a:vsftpd:vsftpd:3.0.5</cpe>
+        </service>
+      </port>
+      <port protocol="tcp" portid="23">
+        <state state="open" reason="syn-ack" reason_ttl="64"/>
+        <service name="telnet" product="Linux telnetd" method="probed" conf="10">
+          <cpe>cpe:/o:linux:linux_kernel</cpe>
+        </service>
+      </port>
+      <port protocol="tcp" portid="3306">
+        <state state="open" reason="syn-ack" reason_ttl="64"/>
+        <service name="mysql" product="MariaDB" version="10.11.6" extrainfo="unauthorized" method="probed" conf="10">
+          <cpe>cpe:/a:mariadb:mariadb:10.11.6</cpe>
+        </service>
+      </port>
+    </ports>
+  </host>
+</nmaprun>

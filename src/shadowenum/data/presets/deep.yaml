@@ -1,0 +1,10 @@
+name: deep
+description: Standard recon plus active Nmap service detection and HTTP takeover probes (requires --confirm-authorized and --scope).
+bruteforce: true
+osint: true
+shodan: false
+internetdb: true
+nmap: true
+takeover: true
+takeover_http: true
+analyzer: true

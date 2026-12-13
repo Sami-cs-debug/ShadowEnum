@@ -1,0 +1,420 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Sami-cs-debug/ShadowEnum/schema/scan_result.schema.json",
+  "title": "ShadowEnum ScanResult",
+  "description": "Typed scan output schema (version 1.0) produced by ShadowEnum Analyzer.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "tool_version",
+    "target",
+    "started_at",
+    "finished_at",
+    "preset",
+    "config_snapshot",
+    "hosts",
+    "sources_status",
+    "skipped_targets",
+    "wildcard_zones"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "tool_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 253
+    },
+    "started_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "preset": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "config_snapshot": {
+      "type": "object",
+      "description": "Sanitized runtime configuration snapshot with all secrets omitted."
+    },
+    "hosts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Host"
+      }
+    },
+    "sources_status": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/SourceStatus"
+      }
+    },
+    "skipped_targets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/SkippedTarget"
+      }
+    },
+    "wildcard_zones": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 253
+      }
+    }
+  },
+  "$defs": {
+    "SourceStatus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "message"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["ok", "failed", "skipped"]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "SkippedTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target", "reason"],
+      "properties": {
+        "target": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      }
+    },
+    "TakeoverResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "service", "evidence"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["potential", "not_vulnerable", "unknown"]
+        },
+        "service": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "evidence": {
+          "type": "string",
+          "maxLength": 500
+        }
+      }
+    },
+    "Service": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "port",
+        "proto",
+        "name",
+        "product",
+        "version",
+        "cpe",
+        "banner",
+        "source",
+        "state",
+        "confidence"
+      ],
+      "properties": {
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "proto": {
+          "type": "string",
+          "enum": ["tcp", "udp"]
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "product": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "cpe": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 250
+          }
+        },
+        "banner": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "source": {
+          "type": "string",
+          "enum": ["nmap", "shodan", "internetdb"]
+        },
+        "state": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        }
+      }
+    },
+    "CveRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "cvss",
+        "epss",
+        "kev",
+        "priority",
+        "confidence",
+        "source",
+        "matched_cpe"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^CVE-\\d{4}-\\d{4,}$"
+        },
+        "cvss": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 10
+        },
+        "epss": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "kev": {
+          "type": "boolean"
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["P1", "P2", "P3", "P4"]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "matched_cpe": {
+          "type": "string",
+          "maxLength": 250
+        }
+      }
+    },
+    "Finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule_id",
+        "title",
+        "category",
+        "action_type",
+        "severity",
+        "why_flagged",
+        "recommendation",
+        "fix",
+        "evidence",
+        "source",
+        "confidence",
+        "references",
+        "attack_ids"
+      ],
+      "properties": {
+        "rule_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "exposed_service",
+            "legacy_protocol",
+            "vulnerable_version",
+            "web_exposure",
+            "dns_takeover",
+            "info_disclosure"
+          ]
+        },
+        "action_type": {
+          "type": "string",
+          "enum": ["verify", "enumerate", "harden", "patch", "monitor"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["critical", "high", "medium", "low", "info"]
+        },
+        "why_flagged": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "recommendation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "fix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["high", "medium", "low"]
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          }
+        },
+        "attack_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 40
+          }
+        }
+      }
+    },
+    "Host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subdomain",
+        "ips",
+        "cnames",
+        "sources",
+        "wildcard",
+        "exposure",
+        "services",
+        "cves",
+        "findings",
+        "takeover"
+      ],
+      "properties": {
+        "subdomain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253
+        },
+        "ips": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "cnames": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 255
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "wildcard": {
+          "type": "boolean"
+        },
+        "exposure": {
+          "type": "string",
+          "enum": ["public", "private", "loopback", "other"]
+        },
+        "org": {
+          "type": ["string", "null"],
+          "maxLength": 160
+        },
+        "country": {
+          "type": ["string", "null"],
+          "maxLength": 80
+        },
+        "services": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Service"
+          }
+        },
+        "cves": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CveRef"
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Finding"
+          }
+        },
+        "takeover": {
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/TakeoverResult" }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,301 @@
+# ShadowEnum Analyzer -- Defensive Service Rules (rules/services.yaml)
+# Rules are data: editing or removing a rule changes findings with zero code changes.
+# Every recommendation is strictly defensive (verify, enumerate, harden, patch, monitor).
+# VERIFY: Review severities against your environment (public vs internal/lab exposure).
+
+- rule_id: SVC-DOCKER-001
+  match:
+    port: 2375
+    proto: tcp
+  title: Unencrypted Docker daemon API exposed
+  category: exposed_service
+  action_type: harden
+  severity: critical
+  why: Port 2375 exposes the Docker Engine HTTP API without TLS client authentication, allowing remote users to create privileged containers on the host.
+  recommendation: Disable the unauthenticated TCP listener immediately and restrict Docker management to the local Unix socket or a mutual-TLS management interface.
+  fix: Remove '-H tcp://0.0.0.0:2375' from /etc/docker/daemon.json or the docker systemd unit, restart dockerd, block TCP/2375 at the firewall, and use TLS client certificates on TCP/2376 only if remote access is required.
+  references:
+    - https://docs.docker.com/engine/security/protect-access/
+  attack_ids: []
+
+- rule_id: SVC-TELNET-001
+  match:
+    port: 23
+    proto: tcp
+  title: Telnet exposed
+  category: legacy_protocol
+  action_type: harden
+  severity: high
+  why: Telnet sends usernames, passwords, and session data in clear text without encryption or integrity protection.
+  recommendation: Disable Telnet and move remote administration to SSH.
+  fix: Stop and disable the telnet daemon, block TCP/23 at the host and perimeter firewalls, and migrate administrators to SSH with key-based login.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-SMB-001
+  match:
+    ports: [135, 139, 445]
+    proto: tcp
+  title: Windows RPC, NetBIOS, or SMB file sharing exposed
+  category: exposed_service
+  action_type: harden
+  severity: high
+  why: Exposed SMB and RPC ports (135, 139, 445) are common targets for password guessing, share enumeration, and wormable protocol flaws.
+  recommendation: Block SMB and RPC ports from untrusted networks and enforce SMBv3 signing and encryption internally.
+  fix: Restrict TCP/135, 139, and 445 at the firewall to trusted internal subnets or VPNs, disable SMBv1, require SMB signing, and audit share permissions.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-MSSQL-001
+  match:
+    port: 1433
+    proto: tcp
+  title: Microsoft SQL Server exposed
+  category: exposed_service
+  action_type: harden
+  severity: high
+  why: Exposing a database port directly to the network increases the risk of credential stuffing, misconfiguration abuse, and data disclosure.
+  recommendation: Remove direct external access to TCP/1433 and allow connections only from private application subnets or an authenticated VPN.
+  fix: Bind SQL Server to internal interfaces, restrict TCP/1433 with firewall allowlists, enforce TLS encryption in transit, and audit login privileges.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-MYSQL-001
+  match:
+    port: 3306
+    proto: tcp
+  title: MySQL or MariaDB database exposed
+  category: exposed_service
+  action_type: harden
+  severity: high
+  why: Direct network exposure of MySQL or MariaDB allows remote login guessing and risks database disclosure if credentials or grants are weak.
+  recommendation: Bind MySQL or MariaDB to localhost or a private application network and block TCP/3306 externally.
+  fix: Set 'bind-address = 127.0.0.1' (or an internal subnet IP) in my.cnf, firewall TCP/3306 to authorized application hosts only, require TLS, and remove remote root grants.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-POSTGRES-001
+  match:
+    port: 5432
+    proto: tcp
+  title: PostgreSQL database exposed
+  category: exposed_service
+  action_type: harden
+  severity: high
+  why: Direct network exposure of PostgreSQL widens the attack surface for weak credentials, overly broad pg_hba.conf rules, and unpatched server versions.
+  recommendation: Restrict PostgreSQL to localhost or private subnets and enforce TLS with scram-sha-256 authentication.
+  fix: Limit listen_addresses in postgresql.conf, tighten pg_hba.conf to hostssl with scram-sha-256, and block TCP/5432 from untrusted networks.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-RDP-001
+  match:
+    port: 3389
+    proto: tcp
+  title: Remote Desktop Protocol (RDP) exposed
+  category: exposed_service
+  action_type: harden
+  severity: high
+  why: Directly exposed RDP services face continuous password-spraying attacks and are a frequent initial-access vector when unpatched.
+  recommendation: Put RDP behind a VPN or RD Gateway with MFA and require Network Level Authentication (NLA).
+  fix: Block direct TCP/3389 at the perimeter firewall, require VPN plus MFA before RDP access, enable NLA, and apply account lockout controls.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-VNC-001
+  match:
+    port: 5900
+    proto: tcp
+  title: VNC remote desktop exposed
+  category: exposed_service
+  action_type: harden
+  severity: high
+  why: VNC frequently uses weak password authentication or unencrypted screen sessions, putting interactive desktop access at risk.
+  recommendation: Disable direct network exposure of VNC and tunnel remote desktop sessions over SSH or an authenticated VPN.
+  fix: Bind the VNC server strictly to 127.0.0.1, block TCP/5900 at the firewall, and require SSH local port forwarding or VPN with MFA.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-REDIS-001
+  match:
+    port: 6379
+    proto: tcp
+  title: Redis data store exposed
+  category: exposed_service
+  action_type: harden
+  severity: high
+  why: Redis is built for trusted internal networks and often runs without authentication or TLS when misconfigured, exposing cached data and configuration commands.
+  recommendation: Bind Redis to localhost or a private subnet, enable protected-mode, configure ACLs, and require TLS.
+  fix: Set 'bind 127.0.0.1 ::1' and 'protected-mode yes' in redis.conf, configure strong ACL users, and block TCP/6379 at the host and network firewalls.
+  references:
+    - https://redis.io/docs/latest/operate/oss_and_stack/management/security/
+  attack_ids: []
+
+- rule_id: SVC-ELASTIC-001
+  match:
+    port: 9200
+    proto: tcp
+  title: Elasticsearch HTTP API exposed
+  category: exposed_service
+  action_type: harden
+  severity: high
+  why: An exposed Elasticsearch API can leak indexed application data, logs, or personal information if authentication and TLS are disabled.
+  recommendation: Restrict TCP/9200 to internal networks and verify that authentication, role-based access control, and TLS are enabled.
+  fix: Bind network.host to an internal address, enable Elasticsearch security authentication and TLS in elasticsearch.yml, and block TCP/9200 externally.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-MEMCACHED-001
+  match:
+    port: 11211
+    proto: tcp
+  title: Memcached service exposed
+  category: exposed_service
+  action_type: harden
+  severity: high
+  why: Memcached usually runs without authentication and exposes cached session tokens or application data when reachable outside internal servers.
+  recommendation: Bind Memcached to localhost or a private network and disable UDP support if unused.
+  fix: Pass '-l 127.0.0.1 -U 0' in the memcached service configuration and block TCP and UDP port 11211 at the firewall.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-MONGO-001
+  match:
+    port: 27017
+    proto: tcp
+  title: MongoDB database exposed
+  category: exposed_service
+  action_type: harden
+  severity: high
+  why: Exposed MongoDB servers risk unauthorized data reads or deletion if role-based authentication and TLS are not enforced.
+  recommendation: Bind MongoDB to internal interfaces only, enable authentication, and block TCP/27017 from untrusted networks.
+  fix: Set net.bindIp to 127.0.0.1 or a private subnet IP in mongod.conf, enable security.authorization, require TLS, and apply firewall allowlists.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-FTP-001
+  match:
+    port: 21
+    proto: tcp
+  title: FTP clear-text file transfer exposed
+  category: legacy_protocol
+  action_type: harden
+  severity: medium
+  why: Plain FTP transmits login credentials and files in clear text and can expose files if anonymous access is enabled.
+  recommendation: Replace plain FTP with SFTP over SSH, or enforce explicit FTPS (TLS) and disable anonymous logins.
+  fix: Disable the FTP daemon if SFTP can replace it; otherwise set anonymous_enable=NO, enforce TLS (ssl_enable=YES), and restrict TCP/21 to authorized source IPs.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-MAIL-CLEAR-001
+  match:
+    ports: [110, 143]
+    proto: tcp
+  title: Clear-text mail access (POP3 or IMAP) exposed
+  category: legacy_protocol
+  action_type: harden
+  severity: medium
+  why: POP3 (110) and IMAP (143) allow clear-text authentication and message transfer when TLS is not strictly enforced.
+  recommendation: Disable clear-text POP3 and IMAP logins and migrate mail clients to IMAPS (993) and POP3S (995) with TLS.
+  fix: Require TLS on the mail server (for example disable_plaintext_auth=yes in Dovecot), move clients to ports 993/995, and close TCP/110 and 143.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-RPCBIND-001
+  match:
+    port: 111
+    proto: tcp
+  title: rpcbind portmapper exposed
+  category: exposed_service
+  action_type: harden
+  severity: medium
+  why: The rpcbind service advertises registered RPC and NFS services on the host and should not be reachable from untrusted networks.
+  recommendation: Disable rpcbind if NFS or RPC services are not needed, or restrict port 111 to trusted internal subnets.
+  fix: Stop and disable rpcbind.socket and rpcbind.service where unused, or firewall TCP and UDP port 111 to internal hosts only.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-LDAP-001
+  match:
+    port: 389
+    proto: tcp
+  title: Clear-text LDAP directory service exposed
+  category: legacy_protocol
+  action_type: harden
+  severity: medium
+  why: Unencrypted LDAP on TCP/389 can expose bind passwords in clear text and disclose directory entries if anonymous binds are allowed.
+  recommendation: Require LDAPS (TCP/636) or mandatory StartTLS, disable anonymous binds, and restrict access to internal networks.
+  fix: Enforce TLS or LDAPS on the directory server, disable anonymous bind permissions, and block TCP/389 and 636 from untrusted networks.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-DNS-001
+  match:
+    port: 53
+    proto: tcp
+  title: DNS service exposed on TCP/53
+  category: exposed_service
+  action_type: verify
+  severity: low
+  why: Exposed DNS servers can leak internal hostnames if unrestricted AXFR zone transfers are allowed, or be abused if open recursion is enabled.
+  recommendation: Verify that AXFR zone transfers are limited to authorized secondary nameservers and that open recursion is disabled on public interfaces.
+  fix: Restrict allow-transfer to explicit secondary nameserver IPs, disable recursion on authoritative-only DNS servers, and keep the DNS daemon patched.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-HTTP-ONLY-001
+  match:
+    port: 80
+    proto: tcp
+    missing_port: 443
+  title: HTTP (80) exposed without HTTPS (443)
+  category: web_exposure
+  action_type: harden
+  severity: low
+  why: Port 80 is open while port 443 is not, indicating web traffic and session cookies may be sent over unencrypted HTTP.
+  recommendation: Enable HTTPS on TCP/443 with a valid TLS certificate and redirect all HTTP requests to HTTPS.
+  fix: Configure TLS 1.2+ on port 443, add a permanent 301 redirect from TCP/80 to https://, mark cookies Secure, and enable HSTS after testing.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-SSH-001
+  match:
+    port: 22
+    proto: tcp
+  title: SSH remote administration exposed
+  category: exposed_service
+  action_type: harden
+  severity: info
+  why: SSH is standard for administration, but exposed SSH endpoints are continually scanned for weak passwords, root logins, and outdated versions.
+  recommendation: Enforce SSH key-based authentication, disable root and password logins, restrict source IPs where possible, and keep OpenSSH patched.
+  fix: Set 'PermitRootLogin no' and 'PasswordAuthentication no' in /etc/ssh/sshd_config, restrict TCP/22 to bastion or VPN IPs if practical, and apply OS security updates.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-SMTP-001
+  match:
+    port: 25
+    proto: tcp
+  title: SMTP mail transfer service exposed
+  category: exposed_service
+  action_type: verify
+  severity: info
+  why: SMTP on port 25 is expected for mail exchangers, but misconfigured servers can permit unauthenticated mail relaying or lack transport encryption.
+  recommendation: Verify that open relaying is blocked, STARTTLS is supported, and SPF, DKIM, and DMARC records are configured.
+  fix: Audit MTA relay rules, enable STARTTLS with a valid certificate, disable VRFY and EXPN commands, and publish SPF/DKIM/DMARC DNS records.
+  references: []
+  attack_ids: []
+
+- rule_id: SVC-WEB-ALT-001
+  match:
+    ports: [8080, 8443]
+    proto: tcp
+  title: Alternate HTTP or HTTPS port (8080/8443) exposed
+  category: web_exposure
+  action_type: verify
+  severity: info
+  why: Ports 8080 and 8443 frequently run development servers, reverse proxies, or administrative web panels such as Jenkins, Tomcat, or Grafana.
+  recommendation: Verify what web service or admin panel listens on this port, confirm strong authentication is enabled, and restrict internal panels from public networks.
+  fix: Inspect the listening web service on TCP/8080 or 8443, require SSO/MFA or VPN access for admin consoles, and close temporary test listeners.
+  references: []
+  attack_ids: []

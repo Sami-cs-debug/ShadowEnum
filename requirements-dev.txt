@@ -1,0 +1,7 @@
+-e .[dev]
+pytest>=8
+pytest-asyncio>=0.23
+pytest-cov>=5
+ruff>=0.6
+jsonschema>=4.20
+pip-audit>=2.7
