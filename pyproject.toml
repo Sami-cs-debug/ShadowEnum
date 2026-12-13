@@ -30,7 +30,7 @@ classifiers = [
 dependencies = [
   "dnspython>=2.4,<3",
   "aiohttp>=3.9,<4",
-  "rich>=13.7,<15",
+  "rich>=13.7,<16",
   "pyyaml>=6,<7",
   "tomli>=2; python_version < '3.11'",
 ]
