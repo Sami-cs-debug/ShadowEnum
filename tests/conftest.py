@@ -22,7 +22,13 @@ def _block_real_network(request: pytest.FixtureRequest, monkeypatch: pytest.Monk
     def _forbid(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("Unit tests must never make real network calls.")
 
-    monkeypatch.setattr(socket.socket, "connect", _forbid)
+    real_connect = socket.socket.connect
+
+    def _local_only(sock: socket.socket, address: Any) -> Any:
+        # Windows asyncio connects to 127.0.0.1 to start its event loop.
+        return real_connect(sock, address) if address[0] in ("127.0.0.1", "::1") else _forbid()
+
+    monkeypatch.setattr(socket.socket, "connect", _local_only)
     monkeypatch.setattr(socket.socket, "connect_ex", _forbid)
     monkeypatch.setattr(socket.socket, "sendto", _forbid)
 
