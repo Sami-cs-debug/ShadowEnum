@@ -1,0 +1,7 @@
+# CVE priority thresholds, read by modules/cve_intel.py. KEV-listed is always P1.
+p1_epss: 0.5        # P1 if EPSS >= this
+p2_epss: 0.1        # P2 if EPSS >= this
+p2_cvss: 9.0        # or CVSS >= this ...
+p2_cvss_epss: 0.01  # ... together with EPSS >= this
+p3_cvss: 7.0        # P3 if CVSS >= this
+p3_epss: 0.01       # or EPSS >= this

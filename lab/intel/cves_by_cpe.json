@@ -1,0 +1,14 @@
+{
+  "matches": {
+    "cpe:/a:vsftpd:vsftpd:3.0.5": [
+      "CVE-2099-0001"
+    ],
+    "cpe:/a:openbsd:openssh:9.2p1": [
+      "CVE-2099-0002"
+    ],
+    "cpe:/a:igor_sysoev:nginx:1.24.0": [
+      "CVE-2099-0003",
+      "CVE-2099-0004"
+    ]
+  }
+}

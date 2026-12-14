@@ -21,7 +21,14 @@ from shadowenum.config import Config
 from shadowenum.context import ScanContext
 from shadowenum.logging_setup import setup_logging
 from shadowenum.models import ScanResult, SourceStatus, utc_now_iso
-from shadowenum.modules import dns_brute, nmap_scanner, osint, shodan_enricher, wildcard
+from shadowenum.modules import (
+    cve_intel,
+    dns_brute,
+    nmap_scanner,
+    osint,
+    shodan_enricher,
+    wildcard,
+)
 from shadowenum.modules.resolver import validate_nameservers
 from shadowenum.scope import Scope, enforce_scope_and_consent, load_scope
 from shadowenum.validation import (
@@ -141,10 +148,16 @@ class ScanEngine:
                 )
 
         async def _cve_intel(ctx: ScanContext) -> None:
-            if ctx.config.intel_providers or ctx.config.intel_offline_dir:
+            if ctx.config.intel_offline_dir:
+                await cve_intel.run(ctx, offline_dir=ctx.config.intel_offline_dir)
+                message = "Offline CVE data applied."
+                if ctx.config.intel_providers:
+                    message += " Live providers (--intel) are not implemented yet and were not used."
+                ctx.sources_status["cve_intel"] = SourceStatus("ok", message)
+            elif ctx.config.intel_providers:
                 ctx.sources_status["cve_intel"] = SourceStatus(
                     "failed",
-                    "CVE intelligence stage was requested but is not implemented yet (scheduled for Phase 3).",
+                    "Live CVE providers are not implemented yet; use --intel-offline DIR.",
                 )
             else:
                 ctx.sources_status["cve_intel"] = SourceStatus(
