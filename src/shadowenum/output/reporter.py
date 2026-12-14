@@ -13,6 +13,8 @@ from rich.table import Table
 
 from shadowenum.models import SEVERITY_ORDER, Host, ScanResult
 from shadowenum.output.csv_export import export_csv
+from shadowenum.output.html_report import write_html
+from shadowenum.output.markdown_report import write_markdown
 
 _SAFE_SLUG_RE = re.compile(r"[^a-zA-Z0-9_-]+")
 _PRIORITY_ORDER = {"P1": 0, "P2": 1, "P3": 2, "P4": 3}
@@ -182,9 +184,12 @@ def write_reports(
             written["csv"] = export_csv(result, target_path)
             if console is not None:
                 console.print(f"  [green]Saved CSV:[/green] {target_path}")
-        elif normalized in ("html", "md", "markdown") and console is not None:
-            console.print(
-                f"  [yellow]Note:[/yellow] '{normalized}' report writer is scheduled for Phase 3."
-            )
+        elif normalized in ("html", "md", "markdown"):
+            ext = "html" if normalized == "html" else "md"
+            writer = write_html if ext == "html" else write_markdown
+            target_path = out_root / build_output_filename(result.target, result.finished_at, ext)
+            written[ext] = writer(result, target_path)
+            if console is not None:
+                console.print(f"  [green]Saved {ext.upper()}:[/green] {target_path}")
 
     return written

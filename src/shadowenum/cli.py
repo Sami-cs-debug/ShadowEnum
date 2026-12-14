@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import sys
 import time
 from collections.abc import Sequence
+from pathlib import Path
 
 from rich import box
 from rich.console import Console
@@ -24,6 +26,7 @@ from shadowenum import __version__
 from shadowenum.analyzer.rules_loader import Rule, validate_rules_file
 from shadowenum.config import VALID_PRESETS, Config, load_api_keys, load_preset
 from shadowenum.engine import ScanEngine
+from shadowenum.output.diff import diff_scans, format_diff, has_new
 from shadowenum.output.reporter import print_summary, write_reports
 from shadowenum.scope import ScopeError
 from shadowenum.validation import InvalidInput
@@ -218,7 +221,7 @@ def build_parser() -> argparse.ArgumentParser:
     out_group.add_argument(
         "--format",
         default=None,
-        help="Comma-separated output formats: json,csv,html,md",
+        help="Comma-separated output formats: json,csv,html,md (default: json,csv,html)",
     )
     out_group.add_argument("--json", action="store_true", help="Legacy flag: save JSON report")
     out_group.add_argument("--csv", action="store_true", help="Legacy flag: save CSV report")
@@ -230,8 +233,8 @@ def build_parser() -> argparse.ArgumentParser:
     out_group.add_argument("-v", "--verbose", action="store_true", help="Enable debug logging")
     out_group.add_argument("--log-file", default=None, help="Write diagnostic logs to FILE")
 
-    # ── Phase 2-4 subcommand placeholders (clean CLI errors until implemented) ─
-    diff_cmd = subparsers.add_parser("diff", help="Compare two ScanResult JSON files (Phase 3)")
+    # ── Other subcommands (watch is not implemented yet) ─
+    diff_cmd = subparsers.add_parser("diff", help="Compare two ScanResult JSON files")
     diff_cmd.add_argument("baseline", help="Baseline ScanResult JSON file")
     diff_cmd.add_argument("current", help="Current ScanResult JSON file")
     diff_cmd.add_argument("--format", choices=("text", "json"), default="text")
@@ -273,7 +276,8 @@ def _parse_formats(args: argparse.Namespace) -> list[str]:
         formats.append("json")
     if args.csv or args.all:
         formats.append("csv")
-    return formats
+    # No format flag at all: write the three standard reports.
+    return formats or ["json", "csv", "html"]
 
 
 def _build_scan_config(args: argparse.Namespace, err_console: Console) -> Config:
@@ -452,6 +456,34 @@ def _handle_rules_command(
     return EXIT_OK
 
 
+def _load_scan(path: str) -> dict:
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise InvalidInput(f"Cannot read scan file {path}: {exc}") from exc
+    # A wrong file must not be reported as "no differences".
+    if not isinstance(data, dict) or not isinstance(data.get("hosts"), list):
+        raise InvalidInput(f"{path} is not a ShadowEnum scan JSON file.")
+    return data
+
+
+def _handle_diff_command(
+    args: argparse.Namespace,
+    out_console: Console,
+    error_console: Console,
+) -> int:
+    try:
+        changes = diff_scans(_load_scan(args.baseline), _load_scan(args.current))
+    except InvalidInput as exc:
+        error_console.print(str(exc), style="red", markup=False)
+        return EXIT_INVALID_INPUT
+
+    text = json.dumps(changes, indent=2) if args.format == "json" else format_diff(changes)
+    # markup/highlight off: scanned text must be printed as it is.
+    out_console.print(text, markup=False, highlight=False, soft_wrap=True)
+    return EXIT_RUNTIME_ERROR if args.fail_on_new and has_new(changes) else EXIT_OK
+
+
 def main(
     argv: Sequence[str] | None = None,
     console: Console | None = None,
@@ -480,7 +512,10 @@ def main(
     if args.command == "rules":
         return _handle_rules_command(args, out_console, error_console)
 
-    if args.command in ("diff", "watch"):
+    if args.command == "diff":
+        return _handle_diff_command(args, out_console, error_console)
+
+    if args.command == "watch":
         error_console.print(
             f"[yellow]Subcommand '{args.command}' is wired in CLI and will be implemented in upcoming phases.[/yellow]"
         )
