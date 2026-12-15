@@ -152,7 +152,7 @@ def build_parser() -> argparse.ArgumentParser:
     modes.add_argument(
         "--intel",
         default="",
-        help="Comma-separated CVE intel providers (internetdb,cvedb,kev,epss,nvd)",
+        help="Comma-separated CVE intel providers (nvd,kev,epss)",
     )
     modes.add_argument(
         "--intel-offline",
