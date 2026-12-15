@@ -148,16 +148,28 @@ class ScanEngine:
                 )
 
         async def _cve_intel(ctx: ScanContext) -> None:
-            if ctx.config.intel_offline_dir:
+            if ctx.config.intel_offline_dir or ctx.config.intel_providers:
                 await cve_intel.run(ctx, offline_dir=ctx.config.intel_offline_dir)
-                message = "Offline CVE data applied."
-                if ctx.config.intel_providers:
-                    message += " Live providers (--intel) are not implemented yet and were not used."
-                ctx.sources_status["cve_intel"] = SourceStatus("ok", message)
-            elif ctx.config.intel_providers:
+                parts = []
+                if ctx.config.intel_offline_dir:
+                    parts.append("offline CVE data applied")
+                provider_status = {
+                    key.removeprefix("cve_intel_"): status
+                    for key, status in ctx.sources_status.items()
+                    if key.startswith("cve_intel_")
+                }
+                for name, status in sorted(provider_status.items()):
+                    detail = f" ({status.message})" if status.status == "failed" else ""
+                    parts.append(f"{name}: {status.status}{detail}")
+                text = "; ".join(parts)
+                message = text[:1].upper() + text[1:] + "."
+                # Live providers were requested but none worked and no offline data
+                # was applied: report the stage itself as failed.
+                nothing_worked = not ctx.config.intel_offline_dir and not any(
+                    s.status in ("ok", "skipped") for s in provider_status.values()
+                )
                 ctx.sources_status["cve_intel"] = SourceStatus(
-                    "failed",
-                    "Live CVE providers are not implemented yet; use --intel-offline DIR.",
+                    "failed" if nothing_worked else "ok", message
                 )
             else:
                 ctx.sources_status["cve_intel"] = SourceStatus(

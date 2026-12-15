@@ -433,6 +433,8 @@ async def test_analyzer_stage_and_engine_never_silently_ignore_stages(
 
     assert result.sources_status["takeover"].status == "failed"
     assert "Phase 3" in result.sources_status["takeover"].message
-    assert result.sources_status["cve_intel"].status == "failed"
-    assert "not implemented" in result.sources_status["cve_intel"].message
+    # Live KEV is now implemented; this scan has no hosts, so nothing needs fetching.
+    assert result.sources_status["cve_intel"].status == "ok"
+    assert result.sources_status["cve_intel_kev"].status == "ok"
+    assert "not implemented" not in result.sources_status["cve_intel"].message
     assert result.sources_status["analyzer"].status == "ok"
