@@ -13,6 +13,7 @@ import html
 from pathlib import Path
 from typing import Any
 
+from shadowenum.guidance import html_block, show_attacker
 from shadowenum.models import SEVERITY_ORDER, ScanResult, Severity
 
 LEGAL_NOTICE = (
@@ -60,6 +61,30 @@ h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
 h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--border); }
 h3 { font-size: 1rem; margin: 1.2rem 0 0.4rem; }
 h4 { font-size: 0.98rem; margin: 0 0 0.3rem; }
+h5 { font-size: 0.92rem; margin: 0.7rem 0 0.2rem; }
+.guidance { margin-top: 0.4rem; font-size: 0.88rem; }
+.guidance p { margin: 0.2rem 0; }
+ol.kill-chain { margin: 0.2rem 0; padding-left: 1.4rem; font-size: 0.88rem; list-style: decimal; }
+ol.kill-chain > li { margin: 0.15rem 0; }
+.guidance details {
+  display: inline-block;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.1rem 0.5rem;
+  background: var(--surface, transparent);
+}
+.guidance details[open] { display: block; }
+.guidance summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+  list-style: none;
+}
+.guidance summary::-webkit-details-marker { display: none; }
+.guidance summary::before { content: "\25B8\00A0"; }
+.guidance details[open] summary::before { content: "\25BE\00A0"; }
+.guidance details p { margin: 0.3rem 0 0.1rem; }
+ul.tight { margin: 0.2rem 0; padding-left: 1.4rem; font-size: 0.88rem; }
 .meta { color: var(--muted); font-size: 0.88rem; margin: 0.2rem 0; }
 .notice {
   border-left: 4px solid var(--accent);
@@ -317,6 +342,12 @@ def render_html(result: ScanResult) -> str:
             attack = _field(f, "attack_ids", []) or []
             if attack:
                 a('<p class="meta">Attack IDs: ' + _esc_list(attack) + "</p>")
+            rule_id = _field(f, "rule_id")
+            for line in html_block(
+                rule_id,
+                include_attacker=show_attacker(rule_id, _field(f, "confidence")),
+            ):
+                a(line)
             a("</div>")
     a("</section>")
 

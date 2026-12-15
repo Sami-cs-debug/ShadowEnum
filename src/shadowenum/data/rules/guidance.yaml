@@ -1,0 +1,338 @@
+# ShadowEnum Analyzer -- Attacker/Defender guidance (rules/guidance.yaml)
+# One entry per rule_id in services.yaml, plus two special keys:
+#   CVE                -> fallback for every CVE-<priority>-<id> finding
+#   SVC-UNKNOWN-PORT   -> fallback for any rule_id without its own entry
+#
+# Attack stages are written at technique-category level only (no commands,
+# flags, payloads, or exploit code). Each stage starts with exactly one
+# Lockheed Martin Cyber Kill Chain phase, in kill-chain order. Each defend
+# item starts with exactly one Lockheed Martin Course of Action
+# (Detect, Deny, Disrupt, Degrade, Destroy).
+
+SVC-DOCKER-001:
+  attacks:
+    - name: Host takeover through the open Docker management API
+      stages:
+        - "Reconnaissance - Port 2375 answers with plain HTTP and a Docker version response, showing the management API is reachable without TLS or client certificates."
+        - "Weaponization - The API treats every caller as root-equivalent, so the attacker needs no software flaw; the plan is to ask the daemon to start a container with host-level privileges and the host filesystem attached."
+        - "Delivery - Sends ordinary API requests straight to port 2375: obtain an image, define the privileged container, start it."
+        - "Exploitation - The daemon runs the container exactly as instructed; from inside it the attacker reads and writes the host's root filesystem, which is effectively root on the host."
+        - "Installation - Writes persistence into the mounted host filesystem, such as a new privileged account, an added login key, or a scheduled job that outlives the container."
+        - "Command & Control - Leaves a long-running container or host service that calls out to attacker infrastructure, or simply keeps using the open API as its control channel."
+        - "Actions on Objectives - Collects secrets from the host and neighbouring containers (environment variables, mounted credentials, cloud instance credentials), tampers with running workloads, or deploys resource-hijacking containers."
+  defend:
+    - "Deny: remove the TCP listener so the daemon answers only on its local Unix socket, and block TCP/2375 at the host and perimeter firewalls."
+    - "Detect: alert on containers created with host-level privileges or a host filesystem mount, and on any new connection to TCP/2375."
+
+SVC-TELNET-001:
+  attacks:
+    - name: Credential capture or guessing against a clear-text remote shell
+      stages:
+        - "Reconnaissance - Port 23 answers with a login prompt and option negotiation, confirming a remote shell service with no encryption; the greeting often names the device vendor or operating system."
+        - "Weaponization - Two routes need no software flaw: read the session off the network path because nothing is encrypted, or try vendor-default and commonly reused credentials, which are typical on routers, cameras and other embedded devices."
+        - "Delivery - Either sits on a shared segment, compromised router or upstream path and passively collects logins, or submits slow credential-guessing attempts against the prompt."
+        - "Exploitation - A captured or guessed login gives an interactive shell with that account's rights; with no integrity protection, a positioned attacker can also hijack or alter a live session."
+        - "Installation - From the shell, adds a new account, an added login key or a startup script; on embedded devices, edits stored configuration so access survives a reboot."
+        - "Actions on Objectives - Replays the harvested passwords against other systems (administrators often reuse them), reads device configuration for further secrets, or enrols the device in a botnet."
+  defend:
+    - "Deny: stop and disable the Telnet daemon, block TCP/23 at host and perimeter firewalls, and move administrators to key-based SSH."
+    - "Detect: alert on any inbound connection to TCP/23 and on interactive logins that arrive through it."
+
+SVC-SMB-001:
+  attacks:
+    - name: Share enumeration, credential attack and lateral movement over SMB and RPC
+      stages:
+        - "Reconnaissance - Ports 135, 139 and 445 answer; protocol negotiation reveals the operating system, hostname, domain name, SMB dialect and whether message signing is required."
+        - "Weaponization - Chooses between three plans based on that fingerprint: an unauthenticated or guest session to list shares and account names, password guessing against the discovered accounts, or a protocol-flaw exploit if the host looks unpatched."
+        - "Delivery - Lists shares and users through anonymous access, then sprays common passwords across the discovered accounts, or relays captured authentication to this host when signing is not enforced."
+        - "Exploitation - A valid or relayed credential grants file access and the ability to start remote services or scheduled tasks; on an unpatched host a wormable flaw can give code execution without any login."
+        - "Installation - Creates a service or scheduled task for persistence, or drops a malicious file into a writable share so that users run it."
+        - "Command & Control - The implant beacons out over web-like traffic, or the attacker keeps using administrative shares and remote management as the channel."
+        - "Actions on Objectives - Moves laterally to other Windows hosts, harvests credentials, and exfiltrates or encrypts file-share contents (the ransomware pattern)."
+  defend:
+    - "Deny: restrict TCP/135, 139 and 445 to trusted internal subnets or a VPN, disable SMBv1, and require SMB signing."
+    - "Detect: alert on anonymous or guest share enumeration, bursts of failed logins from one source, and remote service or scheduled-task creation."
+
+SVC-MSSQL-001:
+  attacks:
+    - name: Database login guessing escalating to server compromise
+      stages:
+        - "Reconnaissance - Port 1433 answers the SQL Server pre-login handshake, revealing the product version and patch level and sometimes the instance name."
+        - "Weaponization - Targets the built-in administrator login and weak application logins, and uses the version to judge which server features an administrator could turn on or reconfigure."
+        - "Delivery - Low-rate login attempts over SQL authentication using common passwords and credentials leaked from application config files or breaches."
+        - "Exploitation - A login with sysadmin rights gives full data access and lets the attacker enable the server's operating-system command feature, running commands as the SQL service account."
+        - "Installation - Creates additional privileged logins, scheduled agent jobs or database triggers so access persists after the original password changes."
+        - "Actions on Objectives - Dumps or alters tables, harvests stored credentials and linked-server trust to pivot to other databases, or uses command execution to move onto the host."
+  defend:
+    - "Deny: bind SQL Server to internal interfaces, allowlist TCP/1433 to application subnets, and enforce TLS."
+    - "Detect: alert on repeated failed logins, any use of the built-in administrator login, and changes to server-level configuration or new sysadmin members."
+
+SVC-MYSQL-001:
+  attacks:
+    - name: Remote login guessing against MySQL or MariaDB
+      stages:
+        - "Reconnaissance - Port 3306 sends a greeting immediately on connect, exposing the server version string and authentication plugin, which fingerprints MySQL versus MariaDB and the rough patch level."
+        - "Weaponization - Focuses on accounts that are commonly over-permissive: the root user permitted from any host, accounts with empty or default passwords, and grants written for any source address."
+        - "Delivery - Credential guessing over the native database protocol, including passwords recovered from public code repositories or old application configuration."
+        - "Exploitation - Logs in as a remotely permitted account; if it holds the file-access privilege, the attacker can read or write files on the database host."
+        - "Installation - Creates a new database user with broad grants; where database and web server share a host and file writing is allowed, places a script in the web-served directory."
+        - "Actions on Objectives - Copies customer data, alters records, or deletes databases to extort the owner."
+  defend:
+    - "Deny: set bind-address to localhost or an internal IP, allowlist TCP/3306 to application hosts, and remove remote root grants."
+    - "Detect: enable connection and failed-login logging and alert on logins from unexpected source addresses or on privilege grants."
+
+SVC-POSTGRES-001:
+  attacks:
+    - name: Role guessing and trust-rule abuse against PostgreSQL
+      stages:
+        - "Reconnaissance - Port 5432 answers the startup handshake and shows whether TLS is offered; differences in authentication error behaviour can reveal which role and database names exist."
+        - "Weaponization - Pairs likely role names (the default administrative role, application names) with common passwords and looks for host-based access rules that trust a network range without a password."
+        - "Delivery - Connection attempts through the standard client protocol, spread across roles and databases to avoid obvious lockouts."
+        - "Exploitation - Authentication succeeds through a weak password or a trust rule; a superuser role can use built-in server-side program execution and file read or write features to reach the operating system as the database service user."
+        - "Installation - Creates a hidden superuser role, adds a malicious function or extension, or schedules a recurring job inside the database."
+        - "Actions on Objectives - Exports tables, tampers with data, and reads server configuration files that hold credentials for other systems."
+  defend:
+    - "Deny: limit listen_addresses, require hostssl with scram-sha-256 in pg_hba.conf, and block TCP/5432 from untrusted networks."
+    - "Detect: log connections and failures, and alert on new superuser roles, changes to extensions or functions, and use of server-side file or program features."
+
+SVC-RDP-001:
+  attacks:
+    - name: Password spraying into an interactive Windows desktop
+      stages:
+        - "Reconnaissance - Port 3389 answers the RDP negotiation; the presented certificate and the Network Level Authentication setting reveal the hostname, domain and operating system build."
+        - "Weaponization - Builds a username list from the organisation's naming scheme and pairs it with breached or seasonal passwords; on an unpatched build, may instead select a pre-authentication flaw matched to that build."
+        - "Delivery - Spreads attempts slowly across many accounts to stay beneath lockout thresholds, or sends a crafted pre-authentication connection to an unpatched host."
+        - "Exploitation - One valid password is enough when no second factor is required, yielding a full interactive desktop session as that user."
+        - "Installation - Adds a local administrator, a scheduled task, or a commercial remote-access tool so the attacker can return after RDP is closed."
+        - "Command & Control - Maintains access through the installed remote-access tool or a tunnel carried over allowed outbound traffic."
+        - "Actions on Objectives - Disables security software, uses credentials held in memory to move laterally, then steals data or deploys ransomware."
+  defend:
+    - "Deny: block TCP/3389 at the perimeter, require VPN or RD Gateway with MFA, enable NLA, and enforce account lockout."
+    - "Detect: alert on bursts of failed RDP logons across many accounts and on successful logons from new source addresses or at unusual hours."
+
+SVC-VNC-001:
+  attacks:
+    - name: Taking over the live desktop through VNC
+      stages:
+        - "Reconnaissance - Port 5900 sends the remote framebuffer protocol greeting and offers its security types, showing whether the server requires no authentication, a legacy password challenge, or something stronger."
+        - "Weaponization - With no authentication, nothing is needed; with the legacy challenge, the password is short and there is typically no lockout, so guessing is practical, and the unencrypted session can also be watched by anyone on the path."
+        - "Delivery - Connects with an ordinary viewer program, or repeatedly tries passwords against the challenge."
+        - "Exploitation - Gains the logged-in user's live desktop, seeing the screen and driving the keyboard and mouse as that user."
+        - "Installation - Uses the desktop to open administrative tools, create accounts or install a separate remote-access program."
+        - "Actions on Objectives - Reads documents and password managers visible on screen, operates admin or banking consoles under the user's session, or, on an operator or industrial control panel, manipulates the controls."
+  defend:
+    - "Deny: bind the VNC server to 127.0.0.1, block TCP/5900, and require an SSH tunnel or an MFA-protected VPN."
+    - "Detect: alert on any inbound connection to TCP/5900 and on viewer sessions that start from outside the management network."
+
+SVC-REDIS-001:
+  attacks:
+    - name: Unauthenticated Redis abuse to write files and read cached data
+      stages:
+        - "Reconnaissance - Port 6379 answers a basic liveness request without authentication; server information reveals the version, operating system, configuration file path and number of stored keys."
+        - "Weaponization - Redis lets any connected client reconfigure it, including the directory and filename it saves data to; the plan is to make it write attacker-chosen content into a location that another service will trust."
+        - "Delivery - Sends plain-text protocol requests from the network: store crafted content as a value, then redirect where the server persists its data."
+        - "Exploitation - The saved file lands where a scheduler, a login-key store or a web directory consumes it, giving code execution as the Redis service account; older or permissive setups may also allow loading a malicious module."
+        - "Installation - The planted scheduled entry or login key serves as the persistence mechanism."
+        - "Actions on Objectives - Reads or replaces cached sessions and tokens for account takeover, wipes data, or uses the host for resource hijacking."
+  defend:
+    - "Deny: bind Redis to localhost or a private address, keep protected-mode on, require ACL users, and block TCP/6379."
+    - "Detect: alert on configuration changes that alter the data directory or filename, and on connections to TCP/6379 from unknown hosts."
+
+SVC-ELASTIC-001:
+  attacks:
+    - name: Bulk data theft or destruction through an open Elasticsearch API
+      stages:
+        - "Reconnaissance - Port 9200 returns a JSON banner with the version and cluster name, and the index listing shows names such as users, orders or application logs."
+        - "Weaponization - With security disabled no exploit is needed: the REST API allows search, export and deletion for every caller; the version is also compared against known flaws in older scripting features."
+        - "Delivery - Ordinary HTTP search and paging requests walk through each index, including very large ones."
+        - "Exploitation - The attacker gains read access to every index and, with no role separation, write and delete access as well."
+        - "Actions on Objectives - Exports personal data and log content containing tokens for sale or extortion, or deletes indices and leaves a ransom note in their place."
+  defend:
+    - "Deny: bind network.host to an internal address, enable Elasticsearch security with authentication and TLS, and block TCP/9200 externally."
+    - "Detect: alert on large scroll or export request volumes, on index deletion, and on requests from addresses outside the application tier."
+
+SVC-MEMCACHED-001:
+  attacks:
+    - name: Reading and poisoning cached sessions and application data
+      stages:
+        - "Reconnaissance - Port 11211 answers a simple text statistics request without authentication, revealing the version, uptime, memory use and item counts."
+        - "Weaponization - Plans to enumerate stored keys through the server's statistics features, then read values that hold session tokens or personal data, and to overwrite values the application trusts."
+        - "Delivery - Unauthenticated text-protocol requests over the network to list, read and replace cache entries."
+        - "Exploitation - Stolen session values let the attacker impersonate logged-in users; replaced cached pages or serialized objects are consumed by the application as if they were genuine."
+        - "Actions on Objectives - Account takeover, injection of attacker content into pages served to users, or code execution in the application if it deserializes cached objects unsafely."
+    - name: Use as a traffic-amplification reflector (when UDP is also enabled)
+      stages:
+        - "Reconnaissance - Looks for hosts that also answer on UDP port 11211, which many default configurations leave enabled alongside TCP."
+        - "Weaponization - Stores a large value in the cache so that a tiny request later produces a very large reply, and prepares requests carrying the victim's forged source address."
+        - "Delivery - Sends a high volume of small spoofed datagrams to many exposed servers."
+        - "Exploitation - Each server answers the forged address with a response many times larger than the request, multiplying the attacker's bandwidth."
+        - "Actions on Objectives - Floods the victim with traffic (denial of service), while the exposed server's owner bears the bandwidth cost and the address may be blocklisted."
+  defend:
+    - "Deny: bind Memcached to localhost or a private address, disable UDP if unused, and block TCP and UDP port 11211 externally."
+    - "Detect: alert on unexpected clients connecting to port 11211 and on outbound UDP traffic from the server that is far larger than inbound."
+
+SVC-MONGO-001:
+  attacks:
+    - name: Copying, tampering with or wiping an unauthenticated MongoDB
+      stages:
+        - "Reconnaissance - Port 27017 answers the driver handshake with its version and, if authorization is off, lets the caller list every database and collection."
+        - "Weaponization - On a server with authorization disabled, every client is effectively an administrator, so the plan is simply to enumerate and copy; on others, credential guessing replaces this step."
+        - "Delivery - Connects with a standard database driver from anywhere the port is reachable."
+        - "Exploitation - Gains administrative access to all databases without presenting any credentials."
+        - "Installation - Creates its own administrative user so access survives if the owner later enables authorization."
+        - "Actions on Objectives - Copies whole databases, alters records, or drops collections and leaves a ransom record demanding payment."
+  defend:
+    - "Deny: set net.bindIp to an internal address, enable security.authorization, require TLS, and block TCP/27017 from untrusted networks."
+    - "Detect: alert on connections from unexpected addresses, on creation of new users or roles, and on bulk reads or drops of collections."
+
+SVC-FTP-001:
+  attacks:
+    - name: Anonymous access and credential capture on clear-text FTP
+      stages:
+        - "Reconnaissance - Port 21 greets with the daemon name and version, which supports banner-based version fingerprinting, and an anonymous-login probe shows whether guests are accepted."
+        - "Weaponization - Chooses among anonymous access, harvesting the clear-text username and password from the network path, or targeting a known flaw in the identified daemon version."
+        - "Delivery - Tries an anonymous login, passively captures an ordinary user's login on a shared or compromised network path, or sprays passwords against the service."
+        - "Exploitation - Obtains directory listings and file reads, and uploads as well if anonymous write is enabled, or holds a valid user account."
+        - "Installation - Uploads a script into a directory that the web server also serves, or modifies files that other people download."
+        - "Actions on Objectives - Steals backups and configuration files that contain passwords, distributes tampered downloads, or uses the writable server as a drop point for stolen or illicit data."
+  defend:
+    - "Deny: replace FTP with SFTP, or enforce explicit FTPS, disable anonymous login, and restrict TCP/21 to known source addresses."
+    - "Detect: alert on anonymous logins, on uploads into web-served directories, and on logins from unfamiliar sources."
+
+SVC-MAIL-CLEAR-001:
+  attacks:
+    - name: Mailbox credential capture through clear-text POP3 or IMAP
+      stages:
+        - "Reconnaissance - Ports 110 and 143 greet with the server software, and the capability list shows whether encryption upgrade is offered and whether plain-text login is permitted."
+        - "Weaponization - Plans to capture credentials in transit, since mail clients re-send the password every few minutes, or to strip the encryption-upgrade offer so clients fall back to plain text."
+        - "Delivery - Passive capture or an active on-path position on shared Wi-Fi or a hostile network hop, or password guessing against the exposed login."
+        - "Exploitation - The harvested mailbox password gives full mailbox access, and because people reuse passwords it often unlocks other services."
+        - "Installation - Creates a hidden forwarding rule or an app-specific password so access persists even after a password change."
+        - "Actions on Objectives - Reads mail, finds password-reset messages for other services, and sends convincing fraud or phishing mail from the genuine mailbox."
+  defend:
+    - "Deny: require TLS and disable plain-text authentication (for example disable_plaintext_auth in Dovecot), move clients to ports 993 and 995, and close TCP/110 and 143."
+    - "Detect: alert on mailbox logins from new locations, on newly created forwarding rules, and on any plain-text authentication that still succeeds."
+
+SVC-RPCBIND-001:
+  attacks:
+    - name: Using the portmapper to find and mount open NFS exports
+      stages:
+        - "Reconnaissance - Port 111 returns the list of registered RPC programs and their ports (file sharing, mount service, status), which maps the host's role and what else is listening."
+        - "Weaponization - Picks a follow-on target from that list: file exports that are open to every client or trust client-claimed user identities, or the portmapper itself as a reflector for traffic amplification."
+        - "Delivery - Asks the advertised mount service which exports exist and mounts any that are offered to all clients."
+        - "Exploitation - NFS trusts the user identity the client claims, so the attacker reads and writes as the file owner, and as root where root-squash is disabled."
+        - "Installation - Writes a login key into a mounted home directory or places a privileged program in the export so the host can later be entered or escalated."
+        - "Actions on Objectives - Reads or alters exported data, then logs in with the planted key for a full shell."
+  defend:
+    - "Deny: stop and disable rpcbind where NFS and RPC are unused, or firewall TCP and UDP port 111 and the NFS ports to internal hosts only."
+    - "Detect: alert on mount requests from unexpected clients and on external connections to port 111."
+
+SVC-LDAP-001:
+  attacks:
+    - name: Directory harvesting and credential capture over clear-text LDAP
+      stages:
+        - "Reconnaissance - Port 389 answers an unauthenticated request for the directory's root information, revealing naming contexts, the domain name, supported controls and whether signing is required."
+        - "Weaponization - Plans to pull the directory contents (users, groups, computers, descriptions) and use the account names for password spraying and targeted phishing."
+        - "Delivery - Anonymous or low-privilege queries, passive capture of simple binds that send passwords in clear text, or relay of authentication where signing is not enforced."
+        - "Exploitation - Gets a full directory listing with names, emails, group memberships and service accounts, sometimes passwords left in description fields, or captures a service account's bind password."
+        - "Installation - With a privileged captured or relayed bind, writes directory changes such as group membership, delegation rights or a new account."
+        - "Actions on Objectives - Launches precise password attacks and phishing from the harvested list and escalates privileges inside the domain."
+  defend:
+    - "Deny: disable anonymous binds, require LDAPS or mandatory StartTLS with signing, and block TCP/389 and 636 from untrusted networks."
+    - "Detect: alert on anonymous binds, on large directory queries from one source, and on clear-text simple binds."
+
+SVC-DNS-001:
+  attacks:
+    - name: Zone transfer and recursion abuse against a DNS server
+      stages:
+        - "Reconnaissance - TCP/53 answering means a name server is reachable; its responses show whether it is authoritative for the organisation's zones, whether it recurses for outsiders, and sometimes its software version."
+        - "Weaponization - The plan is to request a full copy of the zone in one transfer rather than guessing names one at a time, and to test whether the server resolves names for any caller."
+        - "Delivery - Sends a zone-transfer request from an arbitrary address, which works only if transfers are not limited to secondary servers, and probes for open recursion."
+        - "Exploitation - The server returns the whole zone: internal hostnames, address ranges, mail servers, staging and administrative systems."
+        - "Actions on Objectives - Uses the map to attack forgotten hosts and find takeover candidates; an open resolver can additionally be used for traffic amplification or cache snooping."
+  defend:
+    - "Deny: restrict allow-transfer to explicit secondary nameserver addresses and disable recursion on authoritative-only servers."
+    - "Detect: log and alert on zone-transfer requests from non-secondary addresses and on recursive queries from outside the network."
+
+SVC-HTTP-ONLY-001:
+  attacks:
+    - name: On-path interception of web sessions served over plain HTTP
+      stages:
+        - "Reconnaissance - Port 80 is open while 443 is closed, so login forms and session cookies are visible to anyone who can see the traffic; missing Secure and HSTS settings confirm it."
+        - "Weaponization - Because the traffic is neither encrypted nor authenticated, the plan relies on an on-path position and not on a flaw in the web server."
+        - "Delivery - Positions on shared Wi-Fi, a compromised router or an untrusted network hop, then reads traffic passively or rewrites responses in transit."
+        - "Exploitation - Observes submitted passwords and session cookies, and can modify pages or swap downloads before they reach the user."
+        - "Installation - Injected script runs in the victim's browser session, or a swapped download installs malware on the visitor's machine."
+        - "Actions on Objectives - Takes over logged-in sessions, steals credentials, alters transactions and serves malware to the site's visitors."
+  defend:
+    - "Deny: enable TLS 1.2+ on TCP/443, redirect all HTTP to HTTPS, mark cookies Secure, and enable HSTS after testing."
+    - "Detect: monitor for clients still reaching the site over HTTP and for certificate or content mismatches reported by users."
+
+SVC-SSH-001:
+  attacks:
+    - name: Credential attack on exposed SSH leading to shell access and pivoting
+      stages:
+        - "Reconnaissance - Port 22 shows the OpenSSH version and operating system distribution in its banner, and the offered authentication methods reveal whether password login is allowed."
+        - "Weaponization - If password login is enabled, plans automated guessing with common usernames and leaked credentials; the version is also compared with known flaws."
+        - "Delivery - Distributed, slow login attempts rotated across many source addresses, or use of a private key stolen from a developer workstation or repository."
+        - "Exploitation - A successful login gives a shell; permitted root login gives immediate administrator access, and one stolen developer key may open many hosts."
+        - "Installation - Adds an authorized login key, edits shell start-up files, or installs a modified SSH daemon or scheduled job."
+        - "Command & Control - Opens an outbound reverse connection or uses SSH tunnelling to proxy other traffic through the host."
+        - "Actions on Objectives - Pivots along trust relationships (known hosts, forwarded agents), steals data, or deploys resource-hijacking software."
+  defend:
+    - "Deny: set PermitRootLogin no and PasswordAuthentication no, allow only key-based logins, and restrict TCP/22 to bastion or VPN addresses where practical."
+    - "Detect: alert on repeated failures, on logins from new source addresses, and on changes to authorized_keys files."
+
+SVC-SMTP-001:
+  attacks:
+    - name: Open-relay, spoofing and mailbox-enumeration abuse of an SMTP server
+      stages:
+        - "Reconnaissance - Port 25 greets with the mail software and hostname, and its capability list shows whether encryption is offered and whether address-verification commands are enabled; the domain's published SPF and DMARC records are also checked."
+        - "Weaponization - Plans three abuses: test whether the server relays mail for outside domains, enumerate valid mailbox names from its replies, and forge the sender address if SPF and DMARC are missing or weak."
+        - "Delivery - Submits mail with a forged sender, tries to relay messages for third parties, and probes recipient names to see which are accepted."
+        - "Exploitation - An open relay accepts and forwards unauthenticated third-party mail, and the server confirms which usernames are real."
+        - "Actions on Objectives - Sends phishing or spam under the organisation's reputation, gets its address blocklisted, and feeds confirmed usernames into password attacks on other services."
+  defend:
+    - "Deny: block open relaying, disable VRFY and EXPN, require STARTTLS, and publish SPF, DKIM and DMARC records."
+    - "Detect: alert on relay attempts, on mail volume spikes, and on high rates of recipient-address probing from one source."
+
+SVC-WEB-ALT-001:
+  attacks:
+    - name: Reaching an administrative console on an alternate web port
+      stages:
+        - "Reconnaissance - Ports 8080 and 8443 answer HTTP; page titles, headers and default paths identify the product behind them, such as a build server, application server manager or dashboarding tool."
+        - "Weaponization - Management consoles often ship with default credentials, an unauthenticated setup or scripting page, or an unpatched version; the route is chosen from the identified product and version."
+        - "Delivery - Browses to the login page and tries the product's well-known default credentials, or simply opens a console that has no authentication."
+        - "Exploitation - Administrative access exposes built-in features such as script consoles, build jobs and application deployment, all of which run code on the server."
+        - "Installation - Deploys a persistent job or application, or creates a new user or access token."
+        - "Actions on Objectives - Reads secrets stored in the tool (pipeline credentials, data-source passwords) and pivots to the systems it manages."
+  defend:
+    - "Deny: require SSO with MFA or VPN access for admin consoles, change default credentials, and close temporary test listeners on TCP/8080 and 8443."
+    - "Detect: alert on logins to the console from outside management networks and on creation of new jobs, deployments or tokens."
+
+CVE:
+  attacks:
+    - name: Exploitation of a published vulnerability matched by version information
+      stages:
+        - "Reconnaissance - Collects product and version data from banners, certificates or service metadata and matches it against public vulnerability catalogues, which is the same match ShadowEnum made; this is a potential match, not proof of exploitability."
+        - "Weaponization - Picks a listed flaw, favouring ones with public exploit code or known active exploitation, and adapts it to the target's exact version and configuration."
+        - "Delivery - Sends a specially formed request to the exposed service or a lure to its users, depending on the flaw's class."
+        - "Exploitation - If the build really is unpatched and unmitigated, the flaw triggers: remote code execution, authentication bypass or information disclosure, depending on the CVE."
+        - "Installation - After code execution, adds persistence such as an account, key or scheduled job."
+        - "Actions on Objectives - Steals data, moves laterally, or deploys ransomware or resource-hijacking software; a version-only match may be a false positive if the vendor backported the fix."
+  defend:
+    - "Deny: confirm the installed package and its security backports, apply the vendor update or mitigation, and restrict network access to the affected service until it is fixed."
+    - "Detect: enable vendor or IDS and web-firewall signatures for this CVE and alert on exploitation attempts and unexpected processes spawned by the service."
+
+SVC-UNKNOWN-PORT:
+  attacks:
+    - name: Probing an unclassified open port for a forgotten or unprotected service
+      stages:
+        - "Reconnaissance - The port is open but unrecognised; an attacker fingerprints it through its greeting, protocol behaviour and responses to identify the software behind it."
+        - "Weaponization - Unclassified listeners are often development tools, administrative interfaces or internal services with no authentication; the approach follows from what is identified."
+        - "Delivery - Talks to the service in its native protocol, tries default credentials and looks up known flaws for the identified version."
+        - "Exploitation - Because no one tracks or patches the listener, a weak or missing control gives access to its data or functions."
+        - "Actions on Objectives - Uses the forgotten service as a quiet foothold, reading its data or pivoting to systems it connects to."
+  defend:
+    - "Deny: identify the owning process, close the port if unused, and otherwise allowlist it to the hosts that need it."
+    - "Detect: document the service, add a rule for it, and alert on connections from unexpected sources."

@@ -12,6 +12,7 @@ import html
 from pathlib import Path
 from typing import Any
 
+from shadowenum.guidance import md_lines, show_attacker
 from shadowenum.models import SEVERITY_ORDER, ScanResult, Severity
 
 LEGAL_NOTICE = (
@@ -192,6 +193,12 @@ def render_markdown(result: ScanResult) -> str:
             attack = _field(f, "attack_ids", []) or []
             if attack:
                 add(f"- **Attack IDs:** {_md_list(attack)}")
+            rule_id = _field(f, "rule_id")
+            for line in md_lines(
+                rule_id,
+                include_attacker=show_attacker(rule_id, _field(f, "confidence")),
+            ):
+                add(line)
     add("")
     add("## Potentially affected CVEs")
     add("")
