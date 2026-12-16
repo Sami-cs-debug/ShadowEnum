@@ -127,3 +127,39 @@ async def test_lab_fake_services_banners_and_clean_teardown() -> None:
     # Teardown must leave zero listeners accepting connections.
     with pytest.raises(OSError):
         await asyncio.open_connection(*endpoints["ssh"])
+
+
+@pytest.mark.lab
+async def test_lab_takeover_detection_end_to_end() -> None:
+    """Needs loopback port 80 on 127.0.1.15 (root/administrator on most systems)."""
+    dns_server = LabDNSServer(zone=load_zone(), host="127.0.0.1", port=0)
+    web = [s for s in default_lab_services() if s.name == "takeover-http"]
+    cluster = FakeServicesCluster(web)
+    await dns_server.start()
+    try:
+        await cluster.start()
+    except OSError:
+        await dns_server.stop()
+        pytest.skip("Cannot bind 127.0.1.15:80")
+    try:
+        cfg = Config(
+            domain="lab.test",
+            wordlist=str(LAB_DIR / "lab_wordlist.txt"),
+            resolvers=[f"127.0.0.1:{dns_server.bound_port}"],
+            offline=True,
+            use_takeover=True,
+            use_takeover_http=True,
+            confirm_authorized=True,
+            scope_file=str(LAB_DIR / "scope.txt"),
+            silent=True,
+        )
+        result = await ScanEngine(cfg).run()
+        found = {h.subdomain: h.takeover for h in result.hosts}
+        assert found["takeover.lab.test"].status == "potential"
+        assert found["takeover.lab.test"].service == "Lab Unclaimed Service"
+        assert found["dangling.lab.test"].status == "potential"
+        assert found["dangling.lab.test"].service == ""
+        assert found["www.lab.test"].status == "not_vulnerable"
+    finally:
+        await cluster.stop()
+        await dns_server.stop()

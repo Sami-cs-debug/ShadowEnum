@@ -128,7 +128,7 @@ shadowenum [-h] [--version] {scan,diff,watch,rules} ...
 | Group | Options |
 |---|---|
 | Target | `-d/--domain DOMAIN` (required), `--preset {quick,standard,deep}` |
-| Enumeration and analysis | `--bruteforce`, `--no-brute`, `--osint`, `--no-osint`, `--shodan`, `--internetdb`, `--all`, `--verify`, `--nmap`, `--top-ports N` (default 100, max 1000), `--takeover` (**not implemented**), `--intel nvd,kev,epss`, `--intel-offline DIR` |
+| Enumeration and analysis | `--bruteforce`, `--no-brute`, `--osint`, `--no-osint`, `--shodan`, `--internetdb`, `--all`, `--verify`, `--nmap`, `--top-ports N` (default 100, max 1000), `--takeover`, `--takeover-http`, `--intel nvd,kev,epss`, `--intel-offline DIR` |
 | DNS | `-w/--wordlist`, `-t/--threads` (default 150), `--resolver HOST[:PORT]` (repeatable), `-r/--resolvers FILE`, `--timeout` (default 3.0 s) |
 | Scope and authorization | `--scope FILE`, `--confirm-authorized` |
 | Deprecated key flags | `--shodan-key`, `--vt-key`, `--st-key` (use environment variables or `config.toml`) |
@@ -151,11 +151,28 @@ securitytrails = "replace-me"
 nvd = "replace-me"
 ```
 
+## Subdomain takeover detection
+
+`--takeover` follows each host's CNAME chain (passive DNS) and reports dangling targets. `--takeover-http` also fetches the page of hosts that point to a known provider and looks for that provider's "unclaimed" fingerprint. It needs `--confirm-authorized` and `--scope FILE`.
+
+Results are `potential`, `not_vulnerable` or `unknown`. `potential` means "verify this by hand", not proof of a takeover. A finding is HIGH when a provider matched and MEDIUM for a dangling CNAME with no known provider.
+
+Safety rules:
+
+- Detection only: nothing is ever registered, claimed or modified.
+- Only `GET /`, with no redirects, a 5 second timeout and at most 64 KB of body read.
+- HTTP probes are sent only to hosts inside a scope **domain**. The target IP is usually a third-party provider, so it is not checked against scope IPs.
+- TLS certificates are not verified for these probes; nothing sensitive is sent.
+- Response bodies are never copied into reports.
+
+Fingerprints come from [can-i-take-over-xyz](https://github.com/EdOverflow/can-i-take-over-xyz).
+
 ## Known limitations / roadmap
 
 These are **not** implemented. Some have a CLI entry point that does nothing useful yet.
 
-- **Subdomain takeover detection (`--takeover`)**: the flag exists, but the stage is not implemented. If you request it, the scan records the `takeover` stage as `failed` in `sources_status` rather than silently ignoring it. The lab contains a dangling-CNAME host for this future work, but nothing detects it today.
+- **Takeover detection is narrow.** Provider matching covers only upstream entries that list a CNAME suffix. GitHub Pages, Heroku, Netlify, Shopify and others list none, so they are not identified. Upstream Ngrok, WordPress, Ghost and Worksites strings look like patterns and may never match literally (reported as `unknown`).
+- **Dangling names can be missed at discovery.** Real resolvers answer NXDOMAIN for a CNAME whose target does not exist, and discovery currently drops such names before the takeover stage sees them. The lab DNS answers differently, so the lab does not show this.
 - **`shadowenum watch`**: the subcommand and its arguments exist, but it only prints a message and exits with an error.
 - **`--plugins-dir`**: the flag is accepted and stored in the config, but no plugin loading exists.
 - **MITRE ATT&CK / CWE tagging**: not built. `data/rules/attack_mapping.yaml` does not exist. The finding model has an `attack_ids` field (and rules may set it), but every bundled rule leaves it empty.

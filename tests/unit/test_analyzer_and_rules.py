@@ -191,6 +191,23 @@ def test_analyzer_generates_code_level_cve_and_takeover_findings() -> None:
     assert host.findings[1].rule_id == "DNS-TAKEOVER-001"
     assert host.findings[1].severity == Severity.HIGH
     assert host.findings[1].category == Category.DNS_TAKEOVER
+    assert host.findings[1].attack_ids == ["T1584.001"]
+
+
+@pytest.mark.parametrize(
+    ("service", "severity"), [("Some Provider", Severity.HIGH), ("", Severity.MEDIUM)]
+)
+def test_takeover_severity_depends_on_known_provider(service: str, severity: Severity) -> None:
+    host = Host(
+        subdomain="a.lab.test",
+        takeover=TakeoverResult(status="potential", service=service, evidence="e"),
+    )
+    analyze([host], rules=[])
+    finding = host.findings[0]
+    assert finding.severity == severity
+    assert finding.attack_ids == ["T1584.001"]
+    assert "https://attack.mitre.org/techniques/T1584/001/" in finding.references
+    assert ("dangling CNAME (target does not exist)" in finding.why_flagged) == (not service)
 
 
 @pytest.mark.parametrize(
@@ -400,7 +417,7 @@ async def test_analyzer_stage_and_engine_never_silently_ignore_stages(
     assert sample_context.hosts["telnet.lab.test"].findings[0].rule_id == "SVC-TELNET-001"
 
     # Full ScanEngine stage status test (Correction #3):
-    # Enabling unimplemented Phase 3 stages must report 'failed', never be silently ignored.
+    # Every enabled stage must report an explicit status, never be silently ignored.
     cfg = sample_context.config
     cfg.use_bruteforce = False
     cfg.use_osint = False
@@ -431,8 +448,9 @@ async def test_analyzer_stage_and_engine_never_silently_ignore_stages(
     ):
         assert expected_key in result.sources_status
 
-    assert result.sources_status["takeover"].status == "failed"
-    assert "Phase 3" in result.sources_status["takeover"].message
+    assert result.sources_status["takeover"].status == "ok"
+    assert "Checked 0 hosts" in result.sources_status["takeover"].message
+    assert "HTTP probes: off" in result.sources_status["takeover"].message
     # Live KEV is now implemented; this scan has no hosts, so nothing needs fetching.
     assert result.sources_status["cve_intel"].status == "ok"
     assert result.sources_status["cve_intel_kev"].status == "ok"

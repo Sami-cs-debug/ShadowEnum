@@ -8,6 +8,7 @@ from collections.abc import Sequence
 
 import dns.asyncresolver
 import dns.exception
+import dns.rdatatype
 import dns.resolver
 
 from shadowenum.models import Host
@@ -92,6 +93,26 @@ def build_resolver(
     return resolver
 
 
+def _cnames_from_nxdomain(exc: dns.resolver.NXDOMAIN) -> list[str]:
+    """Return CNAME targets carried inside an NXDOMAIN answer (empty if none).
+
+    A real recursive resolver answers NXDOMAIN for a name whose CNAME points to a
+    target that does not exist (RFC 6604), but it still includes the CNAME record
+    in the answer section. That is exactly a dangling CNAME, so it must not be
+    dropped. No extra DNS query is needed: the records are already in the response.
+    """
+    try:
+        responses = exc.responses()
+    except KeyError:  # bare NXDOMAIN() without response data
+        return []
+    targets: set[str] = set()
+    for response in responses.values():
+        for rrset in response.answer:
+            if rrset.rdtype == dns.rdatatype.CNAME:
+                targets.update(rdata.target.to_text().rstrip(".").lower() for rdata in rrset)
+    return sorted(targets)
+
+
 async def resolve_subdomain(
     subdomain: str,
     resolver: dns.asyncresolver.Resolver,
@@ -108,9 +129,16 @@ async def resolve_subdomain(
     try:
         answers = await asyncio.wait_for(resolver.resolve(fqdn, "A"), timeout=timeout)
         ips = sorted({rdata.address for rdata in answers})
+    except dns.resolver.NXDOMAIN as exc:
+        # NXDOMAIN with a CNAME inside = dangling CNAME (target missing). Keep the host.
+        dangling = _cnames_from_nxdomain(exc)
+        if not dangling:
+            return None
+        host = Host(subdomain=fqdn, cnames=dangling)
+        host.refresh_exposure()
+        return host
     except (
         asyncio.TimeoutError,
-        dns.resolver.NXDOMAIN,
         dns.resolver.NoNameservers,
         dns.exception.Timeout,
         dns.name.EmptyLabel,

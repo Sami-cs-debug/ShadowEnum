@@ -1,0 +1,321 @@
+# Subdomain takeover fingerprints. GENERATED FILE: do not retype entries by hand.
+# Source: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+# Retrieved: 2026-12-16
+# Source SHA-256: 1fd75202fa9f4562f8997f50b558dd62bb5b598ecd59b405a29880c3bd8cd82c
+# Upstream 'Not vulnerable' entries are excluded. lab-unclaimed is local to this repo.
+#
+# skipped: no CNAME suffix:
+#   - Campaign Monitor
+#   - Canny
+#   - Cargo Collective
+#   - Digital Ocean
+#   - Frontify
+#   - Getresponse
+#   - Github
+#   - Heroku
+#   - Intercom
+#   - Landingi
+#   - Mashery
+#   - Netlify
+#   - Pantheon
+#   - Pingdom
+#   - Readthedocs
+#   - Shopify
+#   - Short.io
+#   - SmartJobBoard
+#   - Smartling
+#   - Smugsmug
+#   - Tilda
+#   - Tumblr
+#   - Vercel
+#   - Webflow
+#   - Wix
+#
+# dropped CNAME values (IP address or not a hostname):
+#   - SmartJobBoard: 52.16.160.97
+#   - Vercel: https://nonexistent-example.vercel.com/
+#   - Worksites: 69.164.223.206
+
+- id: agile-crm
+  service: Agile CRM
+  cname_suffixes:
+  - agilecrm.com
+  match: Sorry, this page is no longer available.
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: airee-ru
+  service: Airee.ru
+  cname_suffixes:
+  - airee.ru
+  match: Ошибка 402. Сервис Айри.рф не оплачен
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: anima
+  service: Anima
+  cname_suffixes:
+  - animaapp.io
+  match: The page you were looking for does not exist.
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: aws-elastic-beanstalk
+  service: AWS/Elastic Beanstalk
+  cname_suffixes:
+  - elasticbeanstalk.com
+  match: null
+  nxdomain: true
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: aws-s3
+  service: AWS/S3
+  cname_suffixes:
+  - s3.amazonaws.com
+  match: The specified bucket does not exist
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: bitbucket
+  service: Bitbucket
+  cname_suffixes:
+  - bitbucket.io
+  match: Repository not found
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: discourse
+  service: Discourse
+  cname_suffixes:
+  - trydiscourse.com
+  match: null
+  nxdomain: true
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: gemfury
+  service: Gemfury
+  cname_suffixes:
+  - furyns.com
+  match: '404: This page could not be found.'
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+# VERIFY: upstream text looks like a regex/HTML pattern; a literal substring test may never match.
+- id: ghost
+  service: Ghost
+  cname_suffixes:
+  - ghost.io
+  match: Site unavailable\.&#124;Failed to resolve DNS path for this host
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+  literal_match: false
+
+- id: hatenablog
+  service: HatenaBlog
+  cname_suffixes:
+  - hatenablog.com
+  match: 404 Blog is not found
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: help-juice
+  service: Help Juice
+  cname_suffixes:
+  - helpjuice.com
+  match: We could not find what you're looking for.
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: help-scout
+  service: Help Scout
+  cname_suffixes:
+  - helpscoutdocs.com
+  match: 'No settings were found for this company:'
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: helprace
+  service: Helprace
+  cname_suffixes:
+  - helprace.com
+  match: HTTP_STATUS=301
+  http_status: 301
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: jetbrains
+  service: JetBrains
+  cname_suffixes:
+  - youtrack.cloud
+  match: is not a registered InCloud YouTrack
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: launchrock
+  service: LaunchRock
+  cname_suffixes:
+  - launchrock.com
+  match: HTTP_STATUS=500
+  http_status: 500
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: microsoft-azure
+  service: Microsoft Azure
+  cname_suffixes:
+  - cloudapp.net
+  - cloudapp.azure.com
+  - azurewebsites.net
+  - blob.core.windows.net
+  - azure-api.net
+  - azurehdinsight.net
+  - azureedge.net
+  - azurecontainer.io
+  - database.windows.net
+  - azuredatalakestore.net
+  - search.windows.net
+  - azurecr.io
+  - redis.cache.windows.net
+  - servicebus.windows.net
+  - visualstudio.com
+  match: null
+  nxdomain: true
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+# VERIFY: upstream text looks like a regex/HTML pattern; a literal substring test may never match.
+- id: ngrok
+  service: Ngrok
+  cname_suffixes:
+  - ngrok.io
+  match: Tunnel .*.ngrok.io not found
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+  literal_match: false
+
+- id: readme-io
+  service: Readme.io
+  cname_suffixes:
+  - readme.io
+  match: The creators of this project are still working on making everything perfect!
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: strikingly
+  service: Strikingly
+  cname_suffixes:
+  - s.strikinglydns.com
+  match: PAGE NOT FOUND.
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: surge-sh
+  service: Surge.sh
+  cname_suffixes:
+  - na-west1.surge.sh
+  match: project not found
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: surveysparrow
+  service: SurveySparrow
+  cname_suffixes:
+  - surveysparrow.com
+  match: Account not found.
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: uberflip
+  service: Uberflip
+  cname_suffixes:
+  - read.uberflip.com
+  match: The URL you've accessed does not provide a hub.
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+- id: uptimerobot
+  service: Uptimerobot
+  cname_suffixes:
+  - stats.uptimerobot.com
+  match: page not found
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+
+# VERIFY: upstream text looks like a regex/HTML pattern; a literal substring test may never match.
+- id: wordpress
+  service: Wordpress
+  cname_suffixes:
+  - wordpress.com
+  match: Do you want to register .*.wordpress.com?
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+  literal_match: false
+
+# VERIFY: upstream text looks like a regex/HTML pattern; a literal substring test may never match.
+- id: worksites
+  service: Worksites
+  cname_suffixes:
+  - worksites.net
+  match: Hello! Sorry, but the website you&rsquo;re looking for doesn&rsquo;t exist.
+  nxdomain: false
+  kind: vulnerable
+  source_url: https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json
+  lab_only: false
+  literal_match: false
+
+- id: lab-unclaimed
+  service: Lab Unclaimed Service
+  cname_suffixes:
+  - .unclaimed-service.lab.test
+  match: LAB-UNCLAIMED-RESOURCE
+  nxdomain: false
+  kind: vulnerable
+  source_url: lab/fake_services.py
+  lab_only: true

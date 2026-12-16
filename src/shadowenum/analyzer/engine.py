@@ -175,17 +175,26 @@ def _build_takeover_finding(host: Host) -> Finding | None:
         return None
 
     provider = host.takeover.service or "dangling CNAME target"
-    cnames_text = ", ".join(host.cnames) if host.cnames else "none"
+    if host.takeover.service:
+        severity = Severity.HIGH
+        why_flagged = (
+            f"{host.subdomain} points to an unclaimed or unresolved target ({provider}), "
+            "which can allow a third party to claim the destination resource."
+        )
+    else:
+        severity = Severity.MEDIUM
+        why_flagged = (
+            f"{host.subdomain} has a dangling CNAME (target does not exist). No known provider "
+            "matched, so whether someone else can claim the target must be checked manually."
+        )
+    cnames = [f"cnames={', '.join(host.cnames)}"] if host.cnames else []
     return Finding(
         rule_id="DNS-TAKEOVER-001",
         title=f"Potential dangling DNS / subdomain takeover ({provider})",
         category=Category.DNS_TAKEOVER,
         action_type=ActionType.HARDEN,
-        severity=Severity.HIGH,
-        why_flagged=(
-            f"{host.subdomain} points to an unclaimed or unresolved target ({provider}), "
-            "which can allow a third party to claim the destination resource."
-        ),
+        severity=severity,
+        why_flagged=why_flagged,
         recommendation=(
             "Verify whether the DNS record is still needed. Remove stale CNAME records "
             "immediately if decommissioned. Never register resources on unauthorized accounts."
@@ -197,14 +206,17 @@ def _build_takeover_finding(host: Host) -> Finding | None:
         evidence=[
             f"host={host.subdomain}",
             f"exposure={host.exposure}",
-            f"cnames={cnames_text}",
+            *cnames,
             f"service={provider}",
             f"detail={host.takeover.evidence}",
         ],
         source="takeover",
         confidence="high" if host.takeover.service else "medium",
-        references=[],
-        attack_ids=[],
+        references=[
+            "https://attack.mitre.org/techniques/T1584/001/",
+            "https://github.com/EdOverflow/can-i-take-over-xyz",
+        ],
+        attack_ids=["T1584.001"],
     )
 
 

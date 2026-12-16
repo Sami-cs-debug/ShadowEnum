@@ -41,7 +41,11 @@ must be confirmed before cutting a public release.
    - Default thresholds (P1 KEV or EPSS>=0.5; P2 EPSS>=0.1 or CVSS>=9 & EPSS>=0.01; P3 CVSS>=7 or EPSS>=0.01) need review against organizational risk policy.
 
 5. **Phase 3 — Subdomain takeover provider fingerprints**
-   - Verify HTTP status codes and body signatures against maintained public fingerprint datasets.
+   - 25 provider entries in `data/rules/takeover_fingerprints.yaml` were generated from `https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json`, retrieved 2026-12-16. `lab-unclaimed` is local.
+   - `# VERIFY`: none of these fingerprints was tested against the live provider.
+   - `# VERIFY`: Ngrok, WordPress, Ghost and Worksites strings look like regex/HTML and may never match as literal substrings.
+   - `# VERIFY`: Helprace (301) and LaunchRock (500) match on status code alone, so false positives are possible.
+   - `# VERIFY`: the T1584.001 page was found by web search but not fetched and read in full.
 
 6. **Phase 4 — MITRE ATT&CK / CWE mappings**
    - Verify every technique and sub-technique ID against `https://attack.mitre.org/` before inclusion in `attack_mapping.yaml`.

@@ -52,6 +52,12 @@ def test_lab_dns_dangling_and_takeover_cnames() -> None:
     dangling_target = _query("missing-target.unclaimed.lab.test", "A")
     assert dangling_target.rcode() == dns.rcode.NXDOMAIN
 
+    # Like a real recursive resolver: an A query for the dangling name is NXDOMAIN
+    # but the CNAME record stays in the answer section.
+    dangling_a = _query("dangling.lab.test", "A")
+    assert dangling_a.rcode() == dns.rcode.NXDOMAIN
+    assert [rr.rdtype for rr in dangling_a.answer] == [dns.rdatatype.CNAME]
+
     # Takeover CNAME chains cleanly to 127.0.1.15 on an A query.
     takeover_a = _query("takeover.lab.test", "A")
     assert takeover_a.rcode() == dns.rcode.NOERROR

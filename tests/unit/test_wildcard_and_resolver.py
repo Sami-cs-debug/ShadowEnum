@@ -133,6 +133,46 @@ async def test_resolve_subdomain_a_cname_and_nxdomain() -> None:
     assert missing is None
 
 
+async def test_resolve_subdomain_keeps_dangling_cname_from_nxdomain_answer() -> None:
+    """Real resolvers answer NXDOMAIN for a dangling CNAME but keep the CNAME in the answer.
+
+    The host must NOT be dropped (it is exactly what takeover detection looks for),
+    while a plain NXDOMAIN with no CNAME must still return None.
+    """
+    import dns.message
+    import dns.name
+    import dns.rcode
+    import dns.resolver
+    import dns.rrset
+
+    from shadowenum.modules.resolver import resolve_subdomain
+
+    qname = dns.name.from_text("dangling.example.com")
+    query = dns.message.make_query(qname, "A")
+    response = dns.message.make_response(query)
+    response.answer.append(
+        dns.rrset.from_text(
+            "dangling.example.com.", 60, "IN", "CNAME", "Gone.Unclaimed.Example.NET."
+        )
+    )
+    response.set_rcode(dns.rcode.NXDOMAIN)
+
+    class _FakeResolver:
+        async def resolve(self, name: str, rdtype: str) -> list[object]:
+            if name == "dangling.example.com" and rdtype == "A":
+                raise dns.resolver.NXDOMAIN(qnames=[qname], responses={qname: response})
+            raise dns.resolver.NXDOMAIN()  # bare: no response data at all
+
+    fake = _FakeResolver()
+    dangling = await resolve_subdomain("dangling.example.com", fake, timeout=1.0)  # type: ignore[arg-type]
+    assert dangling is not None
+    assert dangling.cnames == ["gone.unclaimed.example.net"]
+    assert dangling.ips == []
+
+    missing = await resolve_subdomain("nope.example.com", fake, timeout=1.0)  # type: ignore[arg-type]
+    assert missing is None
+
+
 def test_context_merge_host_combines_ips_cnames_and_sources(sample_context: ScanContext) -> None:
     sample_context.merge_host("api.example.com", ips=["93.184.216.34"], sources={"bruteforce"})
     merged = sample_context.merge_host(

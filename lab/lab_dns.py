@@ -142,9 +142,11 @@ def build_dns_response(query_wire: bytes, zone: ZoneData) -> bytes:
                     *zone.a_records[current],
                 )
                 response.answer.append(a_rr)
-            # If final CNAME target does not exist (dangling record), return NOERROR
-            # with only the CNAME RRset so resolvers receive NoAnswer for A and can
-            # fall back to CNAME, while querying the target directly returns NXDOMAIN.
+            elif qtype == dns.rdatatype.A and current not in zone.cname_records:
+                # Dangling record: like a real recursive resolver (RFC 6604), answer
+                # NXDOMAIN for the final target but keep the CNAME RRset(s) in the
+                # answer section. A direct CNAME query still returns NOERROR.
+                response.set_rcode(dns.rcode.NXDOMAIN)
         return response.to_wire()
 
     # 3. Wildcard fallback (for example *.wild.lab.test -> 127.0.1.99).

@@ -147,7 +147,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--takeover",
         action="store_true",
         default=None,
-        help="Enable dangling DNS / subdomain takeover check",
+        help=(
+            "Check for dangling CNAMEs / subdomain takeover (passive DNS only; "
+            "add --takeover-http for provider page fingerprints)"
+        ),
+    )
+    modes.add_argument(
+        "--takeover-http",
+        action="store_true",
+        default=None,
+        help=(
+            "Implies --takeover and sends a read-only GET / to matching hosts "
+            "(requires --confirm-authorized and --scope)"
+        ),
     )
     modes.add_argument(
         "--intel",
@@ -342,6 +354,9 @@ def _build_scan_config(args: argparse.Namespace, err_console: Console) -> Config
         use_nmap = True
     if args.takeover is True:
         use_takeover = True
+    if args.takeover_http is True:
+        use_takeover = True
+        use_takeover_http = True
     if args.no_osint:
         use_osint = False
         use_shodan = False

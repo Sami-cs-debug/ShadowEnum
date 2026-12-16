@@ -7,9 +7,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ## [Unreleased]
 
+### Added
+- Subdomain takeover detection (detection only): CNAME chain following, dangling-target checks and, with `--takeover-http`, authorized read-only HTTP fingerprint probes.
+- `--takeover-http` flag (implies `--takeover`).
+- `data/rules/takeover_fingerprints.yaml`, generated from can-i-take-over-xyz (retrieved 2026-12-16).
+
+### Changed
+- `DNS-TAKEOVER-001` is HIGH when a provider matched and MEDIUM for a dangling CNAME alone; it now carries ATT&CK `T1584.001` and references.
+- DNS brute force now keeps dangling CNAMEs. Real resolvers answer NXDOMAIN for a CNAME with a missing target but keep the CNAME in the answer; these hosts were silently dropped before. The lab DNS now answers the same way.
+
 ### Planned (Phases 3 and 4)
 - CVE intelligence providers (Shodan CVEDB, CISA KEV, FIRST EPSS, NVD) with offline fixtures and P1-P4 prioritization.
-- Subdomain takeover verification module (DNS CNAME chain and authorized read-only HTTP fingerprint probes).
 - Self-contained single-file HTML report, Markdown summary, and `shadowenum diff`.
 - Explicit `--plugins-dir` loader, `shadowenum watch`, MITRE ATT&CK/CWE mapping, and full documentation set.
 

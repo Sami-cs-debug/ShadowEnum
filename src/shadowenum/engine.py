@@ -27,6 +27,7 @@ from shadowenum.modules import (
     nmap_scanner,
     osint,
     shodan_enricher,
+    takeover,
     wildcard,
 )
 from shadowenum.modules.resolver import validate_nameservers
@@ -136,16 +137,7 @@ class ScanEngine:
             await nmap_scanner.run(ctx)
 
         async def _takeover(ctx: ScanContext) -> None:
-            if ctx.config.use_takeover or ctx.config.use_takeover_http:
-                ctx.sources_status["takeover"] = SourceStatus(
-                    "failed",
-                    "Takeover stage was requested but is not implemented yet (scheduled for Phase 3).",
-                )
-            else:
-                ctx.sources_status["takeover"] = SourceStatus(
-                    "skipped",
-                    "Takeover check not enabled.",
-                )
+            await takeover.run(ctx)
 
         async def _cve_intel(ctx: ScanContext) -> None:
             if ctx.config.intel_offline_dir or ctx.config.intel_providers:
