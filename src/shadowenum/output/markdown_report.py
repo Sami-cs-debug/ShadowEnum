@@ -12,6 +12,7 @@ import html
 from pathlib import Path
 from typing import Any
 
+from shadowenum.analyzer.attack_mapping import identifier_url
 from shadowenum.guidance import md_lines, show_attacker
 from shadowenum.models import SEVERITY_ORDER, ScanResult, Severity
 
@@ -42,6 +43,26 @@ def _md_list(values: Any) -> str:
             return "—"
         return ", ".join(_md(v) for v in values)
     return _md(values)
+
+
+def _md_attack_id(value: Any) -> str:
+    """Render one ATT&CK/CWE ID as a safe Markdown link only for validated IDs."""
+    text = str(value)
+    escaped = _md(text)
+    url = identifier_url(text)
+    if url is None:
+        return escaped
+    return f"[{escaped}]({_md(url)})"
+
+
+def _md_attack_ids(values: Any) -> str:
+    if values is None:
+        return "—"
+    if isinstance(values, (list, tuple, set)):
+        if not values:
+            return "—"
+        return ", ".join(_md_attack_id(v) for v in values)
+    return _md_attack_id(values)
 
 
 def _md_float(value: Any, spec: str) -> str:
@@ -192,7 +213,7 @@ def render_markdown(result: ScanResult) -> str:
                 add(f"- **References:** {_md_list(refs)}")
             attack = _field(f, "attack_ids", []) or []
             if attack:
-                add(f"- **Attack IDs:** {_md_list(attack)}")
+                add(f"- **Attack IDs:** {_md_attack_ids(attack)}")
             rule_id = _field(f, "rule_id")
             for line in md_lines(
                 rule_id,
@@ -268,7 +289,7 @@ def render_markdown(result: ScanResult) -> str:
 
 
 def write_markdown(result: ScanResult, path: str | Path) -> Path:
-    """Render the Markdown report and write it to path (parents are created)."""
+    """Render the report and write it to path (parents are created)."""
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render_markdown(result), encoding="utf-8")

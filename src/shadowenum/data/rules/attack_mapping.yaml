@@ -1,0 +1,355 @@
+# ShadowEnum Analyzer -- MITRE ATT&CK / CWE mapping (rules/attack_mapping.yaml)
+#
+# Verified 2026-12-16 against official data:
+#   - MITRE ATT&CK Enterprise STIX: attack-stix-data/enterprise-attack/enterprise-attack.json
+#     (release 20.1, commit f59b03ecf828579d5f9e93683ce25b7e2e5fd9d7, 2026-11-05)
+#   - MITRE CWE catalog 5.1, date 2026-12-16 (cwec_latest.xml.zip)
+#
+# Every ID below was machine-checked against those files: the name and source_url are
+# generated from the official data. IDs that could not be verified are NOT applied;
+# they are listed as '# VERIFY' comments at the end of this file.
+#
+# Curation review (2026-12-17, independent check): T1210 was removed from SVC-MSSQL-001,
+# SVC-MYSQL-001 and SVC-POSTGRES-001 (their guidance describes credential guessing and
+# feature abuse, not exploitation of a software flaw; T1210 stays on SVC-SMB-001, whose
+# guidance names a wormable flaw). T1505.003 was removed from SVC-REDIS-001 (a web shell is
+# only one of several outcomes) and T1485 added; T1485's name and URL are identical to the
+# entries already checked for SVC-ELASTIC-001 and SVC-MONGO-001.
+#
+# SVC-UNKNOWN-PORT and CVE have no CWE mapping on purpose: an unclassified port or a
+# version-matched CVE does not identify one specific weakness class. DNS-TAKEOVER-001
+# has no CWE mapping because no CWE entry describes a dangling DNS record directly.
+
+SVC-DOCKER-001:
+  attack:
+    - id: T1610
+      name: "Deploy Container"
+      source_url: https://attack.mitre.org/techniques/T1610/
+    - id: T1611
+      name: "Escape to Host"
+      source_url: https://attack.mitre.org/techniques/T1611/
+  cwe:
+    - id: CWE-306
+      name: "Missing Authentication for Critical Functionality"
+      source_url: https://cwe.mitre.org/data/definitions/306.html
+    - id: CWE-319
+      name: "Cleartext Transmission of Sensitive Information"
+      source_url: https://cwe.mitre.org/data/definitions/319.html
+
+SVC-TELNET-001:
+  attack:
+    - id: T1021
+      name: "Remote Services"
+      source_url: https://attack.mitre.org/techniques/T1021/
+    - id: T1110
+      name: "Brute Force"
+      source_url: https://attack.mitre.org/techniques/T1110/
+    - id: T1040
+      name: "Network Sniffing"
+      source_url: https://attack.mitre.org/techniques/T1040/
+  cwe:
+    - id: CWE-319
+      name: "Cleartext Transmission of Sensitive Information"
+      source_url: https://cwe.mitre.org/data/definitions/319.html
+
+SVC-SMB-001:
+  attack:
+    - id: T1021.002
+      name: "Remote Services: SMB/Windows Admin Shares"
+      source_url: https://attack.mitre.org/techniques/T1021/002/
+    - id: T1110
+      name: "Brute Force"
+      source_url: https://attack.mitre.org/techniques/T1110/
+    - id: T1210
+      name: "Exploitation of Remote Services"
+      source_url: https://attack.mitre.org/techniques/T1210/
+  cwe:
+    - id: CWE-668
+      name: "Exposure of Resource to Wrong Sphere"
+      source_url: https://cwe.mitre.org/data/definitions/668.html
+
+SVC-MSSQL-001:
+  attack:
+    - id: T1110
+      name: "Brute Force"
+      source_url: https://attack.mitre.org/techniques/T1110/
+  cwe:
+    - id: CWE-307
+      name: "Improper Restriction of Excessive Authentication Attempts"
+      source_url: https://cwe.mitre.org/data/definitions/307.html
+    - id: CWE-1327
+      name: "Binding to an Unrestricted IP Address"
+      source_url: https://cwe.mitre.org/data/definitions/1327.html
+
+SVC-MYSQL-001:
+  attack:
+    - id: T1110
+      name: "Brute Force"
+      source_url: https://attack.mitre.org/techniques/T1110/
+  cwe:
+    - id: CWE-307
+      name: "Improper Restriction of Excessive Authentication Attempts"
+      source_url: https://cwe.mitre.org/data/definitions/307.html
+    - id: CWE-1327
+      name: "Binding to an Unrestricted IP Address"
+      source_url: https://cwe.mitre.org/data/definitions/1327.html
+
+SVC-POSTGRES-001:
+  attack:
+    - id: T1110
+      name: "Brute Force"
+      source_url: https://attack.mitre.org/techniques/T1110/
+  cwe:
+    - id: CWE-307
+      name: "Improper Restriction of Excessive Authentication Attempts"
+      source_url: https://cwe.mitre.org/data/definitions/307.html
+    - id: CWE-1327
+      name: "Binding to an Unrestricted IP Address"
+      source_url: https://cwe.mitre.org/data/definitions/1327.html
+
+SVC-RDP-001:
+  attack:
+    - id: T1021.001
+      name: "Remote Services: Remote Desktop Protocol"
+      source_url: https://attack.mitre.org/techniques/T1021/001/
+    - id: T1110.003
+      name: "Brute Force: Password Spraying"
+      source_url: https://attack.mitre.org/techniques/T1110/003/
+  cwe:
+    - id: CWE-307
+      name: "Improper Restriction of Excessive Authentication Attempts"
+      source_url: https://cwe.mitre.org/data/definitions/307.html
+
+SVC-VNC-001:
+  attack:
+    - id: T1021.005
+      name: "Remote Services: VNC"
+      source_url: https://attack.mitre.org/techniques/T1021/005/
+    - id: T1110
+      name: "Brute Force"
+      source_url: https://attack.mitre.org/techniques/T1110/
+  cwe:
+    - id: CWE-306
+      name: "Missing Authentication for Critical Functionality"
+      source_url: https://cwe.mitre.org/data/definitions/306.html
+    - id: CWE-319
+      name: "Cleartext Transmission of Sensitive Information"
+      source_url: https://cwe.mitre.org/data/definitions/319.html
+
+SVC-REDIS-001:
+  attack:
+    - id: T1190
+      name: "Exploit Public-Facing Application"
+      source_url: https://attack.mitre.org/techniques/T1190/
+    - id: T1485
+      name: "Data Destruction"
+      source_url: https://attack.mitre.org/techniques/T1485/
+  cwe:
+    - id: CWE-306
+      name: "Missing Authentication for Critical Functionality"
+      source_url: https://cwe.mitre.org/data/definitions/306.html
+    - id: CWE-319
+      name: "Cleartext Transmission of Sensitive Information"
+      source_url: https://cwe.mitre.org/data/definitions/319.html
+
+SVC-ELASTIC-001:
+  attack:
+    - id: T1190
+      name: "Exploit Public-Facing Application"
+      source_url: https://attack.mitre.org/techniques/T1190/
+    - id: T1485
+      name: "Data Destruction"
+      source_url: https://attack.mitre.org/techniques/T1485/
+  cwe:
+    - id: CWE-306
+      name: "Missing Authentication for Critical Functionality"
+      source_url: https://cwe.mitre.org/data/definitions/306.html
+    - id: CWE-200
+      name: "Exposure of Sensitive Information to an Unauthorized Actor"
+      source_url: https://cwe.mitre.org/data/definitions/200.html
+
+SVC-MEMCACHED-001:
+  attack:
+    - id: T1539
+      name: "Steal Web Session Cookie"
+      source_url: https://attack.mitre.org/techniques/T1539/
+    - id: T1498.002
+      name: "Network Denial of Service: Reflection Amplification"
+      source_url: https://attack.mitre.org/techniques/T1498/002/
+  cwe:
+    - id: CWE-306
+      name: "Missing Authentication for Critical Functionality"
+      source_url: https://cwe.mitre.org/data/definitions/306.html
+    - id: CWE-406
+      name: "Insufficient Control of Network Message Volume (Network Amplification)"
+      source_url: https://cwe.mitre.org/data/definitions/406.html
+
+SVC-MONGO-001:
+  attack:
+    - id: T1190
+      name: "Exploit Public-Facing Application"
+      source_url: https://attack.mitre.org/techniques/T1190/
+    - id: T1485
+      name: "Data Destruction"
+      source_url: https://attack.mitre.org/techniques/T1485/
+  cwe:
+    - id: CWE-306
+      name: "Missing Authentication for Critical Functionality"
+      source_url: https://cwe.mitre.org/data/definitions/306.html
+    - id: CWE-862
+      name: "Missing Authorization"
+      source_url: https://cwe.mitre.org/data/definitions/862.html
+
+SVC-FTP-001:
+  attack:
+    - id: T1040
+      name: "Network Sniffing"
+      source_url: https://attack.mitre.org/techniques/T1040/
+    - id: T1110
+      name: "Brute Force"
+      source_url: https://attack.mitre.org/techniques/T1110/
+    - id: T1048
+      name: "Exfiltration Over Alternative Protocol"
+      source_url: https://attack.mitre.org/techniques/T1048/
+  cwe:
+    - id: CWE-319
+      name: "Cleartext Transmission of Sensitive Information"
+      source_url: https://cwe.mitre.org/data/definitions/319.html
+
+SVC-MAIL-CLEAR-001:
+  attack:
+    - id: T1040
+      name: "Network Sniffing"
+      source_url: https://attack.mitre.org/techniques/T1040/
+    - id: T1114.002
+      name: "Email Collection: Remote Email Collection"
+      source_url: https://attack.mitre.org/techniques/T1114/002/
+  cwe:
+    - id: CWE-319
+      name: "Cleartext Transmission of Sensitive Information"
+      source_url: https://cwe.mitre.org/data/definitions/319.html
+
+SVC-RPCBIND-001:
+  attack:
+    - id: T1046
+      name: "Network Service Discovery"
+      source_url: https://attack.mitre.org/techniques/T1046/
+    - id: T1135
+      name: "Network Share Discovery"
+      source_url: https://attack.mitre.org/techniques/T1135/
+  cwe:
+    - id: CWE-200
+      name: "Exposure of Sensitive Information to an Unauthorized Actor"
+      source_url: https://cwe.mitre.org/data/definitions/200.html
+
+SVC-LDAP-001:
+  attack:
+    - id: T1087.002
+      name: "Account Discovery: Domain Account"
+      source_url: https://attack.mitre.org/techniques/T1087/002/
+    - id: T1040
+      name: "Network Sniffing"
+      source_url: https://attack.mitre.org/techniques/T1040/
+  cwe:
+    - id: CWE-319
+      name: "Cleartext Transmission of Sensitive Information"
+      source_url: https://cwe.mitre.org/data/definitions/319.html
+    - id: CWE-200
+      name: "Exposure of Sensitive Information to an Unauthorized Actor"
+      source_url: https://cwe.mitre.org/data/definitions/200.html
+
+SVC-DNS-001:
+  attack:
+    - id: T1590.002
+      name: "Gather Victim Network Information: DNS"
+      source_url: https://attack.mitre.org/techniques/T1590/002/
+    - id: T1498.002
+      name: "Network Denial of Service: Reflection Amplification"
+      source_url: https://attack.mitre.org/techniques/T1498/002/
+  cwe:
+    - id: CWE-200
+      name: "Exposure of Sensitive Information to an Unauthorized Actor"
+      source_url: https://cwe.mitre.org/data/definitions/200.html
+    - id: CWE-441
+      name: "Unintended Proxy or Intermediary"
+      source_url: https://cwe.mitre.org/data/definitions/441.html
+
+SVC-HTTP-ONLY-001:
+  attack:
+    - id: T1557
+      name: "Adversary-in-the-Middle"
+      source_url: https://attack.mitre.org/techniques/T1557/
+    - id: T1539
+      name: "Steal Web Session Cookie"
+      source_url: https://attack.mitre.org/techniques/T1539/
+  cwe:
+    - id: CWE-319
+      name: "Cleartext Transmission of Sensitive Information"
+      source_url: https://cwe.mitre.org/data/definitions/319.html
+
+SVC-SSH-001:
+  attack:
+    - id: T1021.004
+      name: "Remote Services: SSH"
+      source_url: https://attack.mitre.org/techniques/T1021/004/
+    - id: T1110
+      name: "Brute Force"
+      source_url: https://attack.mitre.org/techniques/T1110/
+  cwe:
+    - id: CWE-307
+      name: "Improper Restriction of Excessive Authentication Attempts"
+      source_url: https://cwe.mitre.org/data/definitions/307.html
+
+SVC-SMTP-001:
+  attack:
+    - id: T1566
+      name: "Phishing"
+      source_url: https://attack.mitre.org/techniques/T1566/
+    - id: T1087.003
+      name: "Account Discovery: Email Account"
+      source_url: https://attack.mitre.org/techniques/T1087/003/
+  cwe:
+    - id: CWE-441
+      name: "Unintended Proxy or Intermediary"
+      source_url: https://cwe.mitre.org/data/definitions/441.html
+    - id: CWE-345
+      name: "Insufficient Verification of Data Authenticity"
+      source_url: https://cwe.mitre.org/data/definitions/345.html
+
+SVC-WEB-ALT-001:
+  attack:
+    - id: T1190
+      name: "Exploit Public-Facing Application"
+      source_url: https://attack.mitre.org/techniques/T1190/
+    - id: T1078
+      name: "Valid Accounts"
+      source_url: https://attack.mitre.org/techniques/T1078/
+  cwe:
+    - id: CWE-668
+      name: "Exposure of Resource to Wrong Sphere"
+      source_url: https://cwe.mitre.org/data/definitions/668.html
+
+DNS-TAKEOVER-001:
+  attack:
+    - id: T1584.001
+      name: "Compromise Infrastructure: Domains"
+      source_url: https://attack.mitre.org/techniques/T1584/001/
+  cwe: []
+
+CVE:
+  attack:
+    - id: T1190
+      name: "Exploit Public-Facing Application"
+      source_url: https://attack.mitre.org/techniques/T1190/
+  cwe: []
+
+SVC-UNKNOWN-PORT:
+  attack: []
+  cwe: []
+
+# VERIFY (not applied):
+# - CWE mapping for DNS-TAKEOVER-001 left empty: the CWE catalog has no entry for a dangling
+#   DNS record or unclaimed third-party target (CWE-350 covers reverse DNS, not this case).
+# - CWE mapping for CVE and SVC-UNKNOWN-PORT left empty: neither finding type identifies one
+#   specific weakness class.
+# - No other candidate IDs were included without a direct fit to the rule.

@@ -1,5 +1,5 @@
 # ShadowEnum Analyzer -- Attacker/Defender guidance (rules/guidance.yaml)
-# One entry per rule_id in services.yaml, plus two special keys:
+# One entry per rule_id in services.yaml, plus DNS-TAKEOVER-001 and two special keys:
 #   CVE                -> fallback for every CVE-<priority>-<id> finding
 #   SVC-UNKNOWN-PORT   -> fallback for any rule_id without its own entry
 #
@@ -309,6 +309,22 @@ SVC-WEB-ALT-001:
   defend:
     - "Deny: require SSO with MFA or VPN access for admin consoles, change default credentials, and close temporary test listeners on TCP/8080 and 8443."
     - "Detect: alert on logins to the console from outside management networks and on creation of new jobs, deployments or tokens."
+
+DNS-TAKEOVER-001:
+  attacks:
+    - name: Subdomain takeover of a dangling CNAME or an unclaimed provider target
+      stages:
+        - "Reconnaissance - Public DNS records, certificate transparency logs and ordinary browsing reveal a hostname whose CNAME points at a name that no longer resolves, or whose page returns a provider message saying the resource is unclaimed."
+        - "Weaponization - The attacker works out whether the abandoned name can be recreated inside the provider that hosted it; in the dangling-CNAME case the target name must be available, while in the matched-provider case the unclaimed-resource response shows the name is waiting for an owner."
+        - "Delivery - Once the name is recreated, the organisation's still-valid DNS record resolves to attacker-controlled content whenever a user or service follows the subdomain."
+        - "Exploitation - Visitors and applications reach attacker content under the organisation's trusted domain name; cookies, OAuth redirect rules, email trust and allowlists scoped to the parent domain may now treat the subdomain as legitimate."
+        - "Actions on Objectives - Uses the trusted subdomain to host phishing or malware, steal sessions or tokens scoped to the parent domain, intercept password resets or mail, or bypass name-based allowlists."
+  defend:
+    - "Deny: remove the stale CNAME record from the authoritative DNS zone or repoint it to a resource your organisation controls, and require approval before any record points at a third-party target."
+    - "Detect: keep an inventory of third-party DNS records and regularly check every CNAME for targets that no longer resolve or return a provider's unclaimed-resource message, and alert on new dangling records."
+    - "Disrupt: put DNS zone and registrar changes behind multi-factor authentication and change control, and alert on unapproved record edits so an attacker cannot add or redirect names."
+    - "Degrade: reduce the trust placed in the parent domain by scoping cookies, OAuth redirect rules and content allowlists to the hosts that need them, so a claimed subdomain exposes less."
+    - "Destroy: when a service is decommissioned, delete its DNS record and provider resource in the same change, revoke old provider tokens and certificates tied to the abandoned target, and confirm the name no longer resolves."
 
 CVE:
   attacks:

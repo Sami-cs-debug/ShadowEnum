@@ -40,12 +40,17 @@ must be confirmed before cutting a public release.
 6. **Phase 3 — Shodan CVEDB / FIRST EPSS / CISA KEV / NVD response schemas and priority thresholds**
    - Default thresholds (P1 KEV or EPSS>=0.5; P2 EPSS>=0.1 or CVSS>=9 & EPSS>=0.01; P3 CVSS>=7 or EPSS>=0.01) need review against organizational risk policy.
 
-5. **Phase 3 — Subdomain takeover provider fingerprints**
+7. **Phase 3 — Subdomain takeover provider fingerprints**
    - 25 provider entries in `data/rules/takeover_fingerprints.yaml` were generated from `https://raw.githubusercontent.com/EdOverflow/can-i-take-over-xyz/master/fingerprints.json`, retrieved 2026-12-16. `lab-unclaimed` is local.
    - `# VERIFY`: none of these fingerprints was tested against the live provider.
    - `# VERIFY`: Ngrok, WordPress, Ghost and Worksites strings look like regex/HTML and may never match as literal substrings.
    - `# VERIFY`: Helprace (301) and LaunchRock (500) match on status code alone, so false positives are possible.
-   - `# VERIFY`: the T1584.001 page was found by web search but not fetched and read in full.
+   - `# VERIFY`: dangling-CNAME discovery is covered by unit tests and the lab DNS (which answers like a real resolver) but has not been checked against a live resolver.
 
-6. **Phase 4 — MITRE ATT&CK / CWE mappings**
-   - Verify every technique and sub-technique ID against `https://attack.mitre.org/` before inclusion in `attack_mapping.yaml`.
+8. **Phase 4 — MITRE ATT&CK / CWE mappings (verified 2026-12-16, independently re-checked 2026-12-17)**
+   - Source for ATT&CK: `https://github.com/mitre-attack/attack-stix-data`, file `enterprise-attack/enterprise-attack.json`, release 20.1. All 27 distinct technique and sub-technique IDs in `data/rules/attack_mapping.yaml` exist, are not revoked or deprecated, and their names match the STIX data (re-checked by script 2026-12-17).
+   - Source for CWE: `https://cwe.mitre.org/`, catalog 5.1. CWE-306, CWE-441, CWE-1327, CWE-406 and CWE-668 were re-checked against their official pages on 2026-12-17; the remaining CWE IDs rely on the 2026-12-16 scripted check against `cwec_latest.xml.zip`.
+   - Verified mappings cover all 21 service rules, `DNS-TAKEOVER-001` (`T1584.001`), and the `CVE` fallback (`T1190`). All entries carry `name` and `source_url`.
+   - Curation 2026-12-17: removed `T1210` from the MSSQL, MySQL and PostgreSQL rules (their guidance describes credential guessing, not flaw exploitation; it stays on SMB) and `T1505.003` from Redis (replaced by the already-checked `T1485`).
+   - Left out on purpose: no CWE mapping for `DNS-TAKEOVER-001` (no CWE entry describes a dangling DNS record or unclaimed third-party target; CWE-350 is about reverse DNS), no CWE mapping for `CVE` or `SVC-UNKNOWN-PORT`, and no ATT&CK mapping for `SVC-UNKNOWN-PORT`.
+   - Unverified candidates are not applied; they are listed as `# VERIFY` comments in `data/rules/attack_mapping.yaml`.

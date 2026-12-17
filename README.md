@@ -86,7 +86,7 @@ Live CVE lookups use `--intel nvd,kev,epss` instead of `--intel-offline`. Passiv
 - **Deny**: stop the Telnet daemon, block TCP/23 at host and perimeter firewalls, move administrators to key-based SSH.
 - **Detect**: alert on any inbound connection to TCP/23 and on interactive logins that arrive through it.
 
-The full text, including all six stages, is in `src/shadowenum/data/rules/guidance.yaml`. Every one of the 21 rules has an entry, plus a fallback for CVE findings (`CVE`) and one for unmatched ports (`SVC-UNKNOWN-PORT`).
+The full text, including all six stages, is in `src/shadowenum/data/rules/guidance.yaml`. Every one of the 21 service rules has an entry, and so does `DNS-TAKEOVER-001` (subdomain takeover, HIGH when a provider matched and MEDIUM for a dangling CNAME alone), plus a fallback for CVE findings (`CVE`) and one for unmatched ports (`SVC-UNKNOWN-PORT`).
 
 ## Features
 
@@ -99,7 +99,8 @@ The full text, including all six stages, is in `src/shadowenum/data/rules/guidan
 | Analyzer | 21 YAML service rules; custom rules with `--rules FILE`; see [docs/RULES.md](docs/RULES.md) |
 | CVE intelligence | Offline demo mode (`--intel-offline DIR`) and live lookups (`--intel nvd,kev,epss`) against NIST NVD, CISA KEV (falls back to CISA's GitHub mirror if the main site is unreachable) and FIRST.org EPSS. Provider failures are caught and recorded in `sources_status`; they do not crash the scan |
 | Guidance | Per-finding attacker Kill Chain scenarios and defender Courses of Action, no runnable commands or exploit code |
-| Reports | JSON, CSV, HTML, Markdown. The HTML report is self-contained, supports dark/light mode, ships a Content-Security-Policy that blocks scripts, and escapes every scanned value, so a hostile banner such as `<script>` is rendered as inert text |
+| ATT&CK / CWE tags | Verified MITRE ATT&CK and CWE IDs from `data/rules/attack_mapping.yaml` are merged into each finding's `attack_ids` |
+| Reports | JSON, CSV, HTML, Markdown. The HTML report is self-contained, supports dark/light mode, ships a Content-Security-Policy that blocks scripts, and escapes every scanned value, so a hostile banner such as `<script>` is rendered as inert text. ATT&CK and CWE IDs link to the official sites only when they match the strict ID format |
 | Scan diff | `shadowenum diff old.json new.json [--fail-on-new] [--format text\|json]` reports new/removed hosts, new/closed ports, new/resolved findings and changed severities |
 | Rules tooling | `shadowenum rules list` and `shadowenum rules validate FILE` |
 | Local lab | `lab/run_lab.py` emulates SSH, FTP, nginx HTTP, Telnet, MySQL/MariaDB, a wildcard DNS zone and a dangling-CNAME host, on loopback only |
@@ -172,10 +173,10 @@ Fingerprints come from [can-i-take-over-xyz](https://github.com/EdOverflow/can-i
 These are **not** implemented. Some have a CLI entry point that does nothing useful yet.
 
 - **Takeover detection is narrow.** Provider matching covers only upstream entries that list a CNAME suffix. GitHub Pages, Heroku, Netlify, Shopify and others list none, so they are not identified. Upstream Ngrok, WordPress, Ghost and Worksites strings look like patterns and may never match literally (reported as `unknown`).
-- **Dangling names can be missed at discovery.** Real resolvers answer NXDOMAIN for a CNAME whose target does not exist, and discovery currently drops such names before the takeover stage sees them. The lab DNS answers differently, so the lab does not show this.
+- **Dangling-CNAME discovery has not been checked against a live resolver.** It is covered by unit tests and by the lab DNS, which answers like a real resolver (NXDOMAIN with the CNAME kept in the answer).
 - **`shadowenum watch`**: the subcommand and its arguments exist, but it only prints a message and exits with an error.
 - **`--plugins-dir`**: the flag is accepted and stored in the config, but no plugin loading exists.
-- **MITRE ATT&CK / CWE tagging**: not built. `data/rules/attack_mapping.yaml` does not exist. The finding model has an `attack_ids` field (and rules may set it), but every bundled rule leaves it empty.
+- **MITRE ATT&CK / CWE tagging is curated, not exhaustive.** `data/rules/attack_mapping.yaml` maps the 21 service rules, `DNS-TAKEOVER-001` and the CVE fallback to verified ATT&CK/CWE IDs; `SVC-UNKNOWN-PORT` has no mapping. IDs and names were checked against the MITRE ATT&CK Enterprise STIX data (release 20.1) and the MITRE CWE catalog (5.1). The set is small on purpose: only mappings that fit the rule were added. See `TODO_VERIFY.md`.
 - **Live OSINT/Shodan response formats are not independently verified**: the crt.sh, OTX, HackerTarget, RapidDNS, VirusTotal, SecurityTrails, Shodan Host and InternetDB parsers are implemented, but their field names were not checked against live responses. See [TODO_VERIFY.md](TODO_VERIFY.md). RapidDNS parsing scrapes HTML and is fragile.
 - **Nmap probes against the lab are not verified with a real Nmap run** (also in `TODO_VERIFY.md`). Unit tests use recorded Nmap XML fixtures.
 - **Rule severities and CVE thresholds are starting defaults** and should be reviewed for your environment.
@@ -187,19 +188,20 @@ These are **not** implemented. Some have a CLI entry point that does nothing use
 src/shadowenum/
   cli.py, config.py, context.py, engine.py, models.py,
   validation.py, scope.py, retry.py, logging_setup.py, guidance.py
-  analyzer/    engine.py, rules_loader.py
+  analyzer/    engine.py, rules_loader.py, attack_mapping.py
   modules/     resolver, dns_brute, wildcard, osint, shodan_enricher,
                nmap_scanner, cve_intel
   output/      reporter, csv_export, html_report, markdown_report, diff
   data/        presets/*.yaml
                rules/services.yaml        (21 service rules)
                rules/guidance.yaml        (attacker/defender entries)
+               rules/attack_mapping.yaml  (verified ATT&CK/CWE map)
                rules/cve_thresholds.yaml
                schema/scan_result.schema.json
                wordlists/subdomains.txt
 lab/           run_lab.py, fake_services.py, lab_dns.py, zone.json,
                scope.txt, lab_wordlist.txt, intel/*.json
-tests/         unit/ (209 tests), lab/ (lab-marked integration tests), fixtures/
+tests/         unit/ (offline unit tests), lab/ (lab-marked integration tests), fixtures/
 docs/          RULES.md
 .github/       workflows/ci.yml, dependabot.yml
 ```
@@ -211,7 +213,7 @@ ruff check src/shadowenum lab tests
 pytest -m "not lab" --cov=shadowenum --cov-report=term-missing
 ```
 
-`pytest -m "not lab"` runs the 209 unit tests, which need no network and no lab. The `lab` marker covers 5 opt-in tests that CI skips: two loopback integration tests that start the lab services in-process, and three that call the real NVD, CISA KEV and FIRST EPSS APIs, so they need internet access. Run them with `pytest -m lab -v`.
+`pytest -m "not lab"` runs the offline unit tests, which need no network and no lab. The `lab` marker covers opt-in tests that CI skips: loopback integration tests that start the lab services in-process, and tests that call the real NVD, CISA KEV and FIRST EPSS APIs (these need internet access). Run them with `pytest -m lab -v`.
 
 To explore the lab by hand, run `python lab/run_lab.py` (with `sudo` on Linux), then in a second terminal:
 

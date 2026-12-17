@@ -11,15 +11,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 - Subdomain takeover detection (detection only): CNAME chain following, dangling-target checks and, with `--takeover-http`, authorized read-only HTTP fingerprint probes.
 - `--takeover-http` flag (implies `--takeover`).
 - `data/rules/takeover_fingerprints.yaml`, generated from can-i-take-over-xyz (retrieved 2026-12-16).
+- Attacker/defender guidance for `DNS-TAKEOVER-001`: a Kill Chain scenario covering both a dangling CNAME and a provider unclaimed-resource match, plus Detect/Deny/Disrupt/Degrade/Destroy defender actions. The MEDIUM dangling-only finding keeps the attacker view.
+- `data/rules/attack_mapping.yaml` with MITRE ATT&CK and CWE IDs verified against the official ATT&CK Enterprise STIX data (release 20.1) and CWE catalog 5.1 on 2026-12-16. All 21 service rules, `DNS-TAKEOVER-001` and `CVE` have mappings; `SVC-UNKNOWN-PORT` is left empty on purpose.
 
 ### Changed
 - `DNS-TAKEOVER-001` is HIGH when a provider matched and MEDIUM for a dangling CNAME alone; it now carries ATT&CK `T1584.001` and references.
+- Analyzer findings merge verified IDs from `attack_mapping.yaml` with each rule's own `attack_ids` (stable order, de-duplicated). HTML and Markdown reports link IDs only when they match the strict ATT&CK/CWE ID formats.
+- CI uses `actions/checkout@v7` and `actions/setup-python@v7`.
+- `rich` dependency range now allows 15.x (`rich>=13.7,<16`); tests and the lab scan were run with rich 15.0.0.
 - DNS brute force now keeps dangling CNAMEs. Real resolvers answer NXDOMAIN for a CNAME with a missing target but keep the CNAME in the answer; these hosts were silently dropped before. The lab DNS now answers the same way.
 
 ### Planned (Phases 3 and 4)
 - CVE intelligence providers (Shodan CVEDB, CISA KEV, FIRST EPSS, NVD) with offline fixtures and P1-P4 prioritization.
 - Self-contained single-file HTML report, Markdown summary, and `shadowenum diff`.
-- Explicit `--plugins-dir` loader, `shadowenum watch`, MITRE ATT&CK/CWE mapping, and full documentation set.
+- Explicit `--plugins-dir` loader, `shadowenum watch`, and full documentation set.
 
 ## [1.0.0] - 2026-03-01
 

@@ -13,6 +13,11 @@ from __future__ import annotations
 
 import re
 
+from shadowenum.analyzer.attack_mapping import (
+    RuleMapping,
+    load_attack_mapping,
+    merge_attack_ids,
+)
 from shadowenum.analyzer.rules_loader import Rule, load_rules
 from shadowenum.context import ScanContext
 from shadowenum.models import (
@@ -233,12 +238,18 @@ def analyze(
     hosts: list[Host],
     rules: list[Rule],
     include_unknown_ports: bool = True,
+    attack_mapping: dict[str, RuleMapping] | None = None,
 ) -> list[Host]:
     """Attach sorted defensive `Finding` records to every host using `rules`.
 
     Sorting order: severity (critical -> info), then category, then host, then rule_id.
-    Mutates `host.findings` in place and returns `hosts` for convenience.
+    Verified ATT&CK/CWE IDs from ``attack_mapping.yaml`` are merged into each finding's
+    ``attack_ids`` after a stable de-duplication.  Mutates `host.findings` in place and
+    returns `hosts` for convenience.
     """
+    if attack_mapping is None:
+        attack_mapping = load_attack_mapping()
+
     for host in hosts:
         open_services = [s for s in host.services if s.state.lower() == "open"]
         # Prefer higher-fidelity Nmap detections before Shodan/InternetDB when deduplicating.
@@ -300,6 +311,11 @@ def analyze(
         takeover_finding = _build_takeover_finding(host)
         if takeover_finding is not None:
             findings.append(takeover_finding)
+
+        for finding in findings:
+            finding.attack_ids = merge_attack_ids(
+                finding.attack_ids, attack_mapping, finding.rule_id
+            )
 
         findings.sort(key=lambda f: _sort_key_finding(host.subdomain, f))
         host.findings = findings

@@ -13,6 +13,7 @@ import html
 from pathlib import Path
 from typing import Any
 
+from shadowenum.analyzer.attack_mapping import identifier_url
 from shadowenum.guidance import html_block, show_attacker
 from shadowenum.models import SEVERITY_ORDER, ScanResult, Severity
 
@@ -71,7 +72,7 @@ ol.kill-chain > li { margin: 0.15rem 0; }
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.1rem 0.5rem;
-  background: var(--surface, transparent);
+  background: var(--card);
 }
 .guidance details[open] { display: block; }
 .guidance summary {
@@ -177,6 +178,26 @@ def _esc_list(values: Any) -> str:
             return "—"
         return ", ".join(_esc(v) for v in values)
     return _esc(values)
+
+
+def _attack_id_html(value: Any) -> str:
+    """Render one ATT&CK/CWE ID, linking only when the ID passes strict validation."""
+    text = str(value)
+    url = identifier_url(text)
+    escaped = _esc(text)
+    if url is None:
+        return escaped
+    return '<a href="' + _esc(url) + '" rel="noopener noreferrer">' + escaped + "</a>"
+
+
+def _attack_ids_html(values: Any) -> str:
+    if values is None:
+        return "—"
+    if isinstance(values, (list, tuple, set)):
+        if not values:
+            return "—"
+        return ", ".join(_attack_id_html(v) for v in values)
+    return _attack_id_html(values)
 
 
 def _enum_value(value: Any) -> Any:
@@ -341,7 +362,7 @@ def render_html(result: ScanResult) -> str:
                 a('<p class="meta">References: ' + _esc_list(refs) + "</p>")
             attack = _field(f, "attack_ids", []) or []
             if attack:
-                a('<p class="meta">Attack IDs: ' + _esc_list(attack) + "</p>")
+                a('<p class="meta">Attack IDs: ' + _attack_ids_html(attack) + "</p>")
             rule_id = _field(f, "rule_id")
             for line in html_block(
                 rule_id,

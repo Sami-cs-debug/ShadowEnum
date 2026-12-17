@@ -54,10 +54,86 @@ def test_service_entries_are_distinct():
     assert len(stages) == len(set(stages))
 
 
-def test_non_service_check_renders_nothing():
-    assert guidance_for("DNS-TAKEOVER-001") is guidance_for("SVC-UNKNOWN-PORT")
-    assert html_block("DNS-TAKEOVER-001") == []
-    assert md_lines("DNS-TAKEOVER-001") == []
+def test_takeover_guidance_is_present_and_complete():
+    entry = guidance_for("DNS-TAKEOVER-001")
+    assert entry is not None
+    assert entry is not guidance_for("SVC-UNKNOWN-PORT")
+    assert entry["attacks"]
+    attack = entry["attacks"][0]
+    assert attack["name"].strip()
+    assert 5 <= len(attack["stages"]) <= 7
+    stage_phases = [stage.split(" - ", 1)[0] for stage in attack["stages"]]
+    assert stage_phases == [
+        "Reconnaissance",
+        "Weaponization",
+        "Delivery",
+        "Exploitation",
+        "Actions on Objectives",
+    ]
+    defend_labels = [item.split(":", 1)[0] for item in entry["defend"]]
+    assert set(defend_labels) == set(COAS)
+
+
+def test_takeover_guidance_has_no_commands_or_code():
+    entry = guidance_for("DNS-TAKEOVER-001")
+    for attack in entry["attacks"]:
+        for stage in attack["stages"]:
+            for pat in FORBIDDEN:
+                assert not re.search(pat, stage), pat
+    for item in entry["defend"]:
+        for pat in FORBIDDEN:
+            assert not re.search(pat, item), pat
+
+
+def test_takeover_guidance_html_and_markdown_render():
+    lines = html_block("DNS-TAKEOVER-001")
+    text = "\n".join(lines)
+    assert "Attacker's perspective" in text
+    assert "Defender's perspective" in text
+    assert text.count("<details>") == text.count("</details>") == 5
+    assert "<summary>Reconnaissance</summary>" in text
+    assert "<summary>Actions on Objectives</summary>" in text
+    assert "<script>" not in text
+    for coa in COAS:
+        assert coa + ":" in text
+    md = "\n".join(md_lines("DNS-TAKEOVER-001"))
+    assert "Attacker's perspective" in md
+    assert "Defender's perspective" in md
+    assert "Reconnaissance - " in md
+
+
+def test_takeover_guidance_escapes_untrusted_text(monkeypatch):
+    import shadowenum.guidance as guidance
+
+    fake = {
+        "DNS-TAKEOVER-001": {
+            "attacks": [
+                {
+                    "name": "<b>name</b>",
+                    "stages": ["Reconnaissance - <script>alert(1)</script>"],
+                }
+            ],
+            "defend": ["Detect: a & b <tag>"],
+        }
+    }
+    monkeypatch.setattr(guidance, "_load", lambda: fake)
+    html_text = "\n".join(guidance.html_block("DNS-TAKEOVER-001"))
+    assert "<script>" not in html_text
+    assert "<b>name</b>" not in html_text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_text
+    assert "&lt;b&gt;name&lt;/b&gt;" in html_text
+    assert "a &amp; b &lt;tag&gt;" in html_text
+    md_text = "\n".join(guidance.md_lines("DNS-TAKEOVER-001"))
+    assert "<script>" not in md_text
+    assert "&lt;script&gt;" in md_text
+
+
+def test_takeover_medium_confidence_keeps_attacker_view():
+    assert show_attacker("DNS-TAKEOVER-001", "medium") is True
+    lines = html_block("DNS-TAKEOVER-001", include_attacker=show_attacker("DNS-TAKEOVER-001", "medium"))
+    text = "\n".join(lines)
+    assert "Attacker's perspective" in text
+    assert "Defender's perspective" in text
 
 
 def test_low_confidence_cve_omits_attacker_only():
