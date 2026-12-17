@@ -30,6 +30,7 @@ must be confirmed before cutting a public release.
 4. **Nmap XML service banner & version probes against local lab (`lab/fake_services.py`)**
    - Emulated banners in `lab/fake_services.py` (SSH, FTP, Telnet, MySQL/MariaDB v10 handshake, nginx HTTP, unclaimed-resource HTTP) were designed to match standard protocol handshakes.
    - Action: Run real `nmap -sT -sV` inside the Kali Linux VM against `sudo python3 lab/run_lab.py` to verify that Nmap reports non-empty `product`/`version` strings on every seeded port (especially Telnet and emulated MariaDB handshake).
+   - Checked 2026-12-17 (real Nmap on Kali, `--nmap` lab scan): non-empty versions for SSH (OpenSSH 9.2p1), FTP (vsftpd 3.0.5), MariaDB (5.5.5-10.11.6) and nginx (1.24.0). Telnet returns the product (Linux telnetd) but an empty version, so Telnet CVE matching still uses the banner. The takeover simulator reports a product only.
 
 5. **Service rule severities (`src/shadowenum/data/rules/services.yaml`)**
    - The 21 starting severities reflect common internet-exposed defensive baselines (e.g., Telnet/MySQL/Redis High, Docker TCP/2375 Critical, FTP/LDAP/POP3/IMAP Medium, HTTP-only/DNS Low, SSH/SMTP/8080-8443 Info).
