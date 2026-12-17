@@ -29,6 +29,7 @@ class ScanContext:
     sources_status: dict[str, SourceStatus] = field(default_factory=dict)
     skipped_targets: list[SkippedTarget] = field(default_factory=list)
     wildcard_zones: list[str] = field(default_factory=list)
+    resolver_unreachable: bool = False  # set by dns_brute; not part of the report
     log: logging.Logger = field(default_factory=lambda: logging.getLogger("shadowenum"))
 
     def merge_host(

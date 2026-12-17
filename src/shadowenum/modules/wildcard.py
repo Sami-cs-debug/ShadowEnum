@@ -69,6 +69,11 @@ async def run(
     resolve_fn: ResolveFn = resolve_subdomain,
 ) -> None:
     """Detect wildcard zones, filter wildcard brute-force false positives, and optionally verify."""
+    if ctx.resolver_unreachable:
+        # Canaries would only time out, and --verify would drop every host.
+        ctx.sources_status["wildcard"] = SourceStatus("skipped", "Resolver unreachable.")
+        return
+
     resolvers_raw = ctx.config.get_resolvers()
     primary_resolver = build_resolver(resolvers_raw[:3], ctx.config.timeout)
     zone = ctx.config.domain

@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import ipaddress
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 import dns.asyncresolver
 import dns.exception
@@ -113,6 +114,90 @@ def _cnames_from_nxdomain(exc: dns.resolver.NXDOMAIN) -> list[str]:
     return sorted(targets)
 
 
+@dataclass(frozen=True)
+class ResolveOutcome:
+    """Result of resolving one name, keeping "does not exist" apart from "lookup failed".
+
+    `error` is None for a normal outcome (answer, NXDOMAIN, NoAnswer) and a short
+    reason when the resolver failed. `answered` is True if the resolver gave a normal
+    reply to at least one query for this name, even if a later query failed.
+    """
+
+    host: Host | None = None
+    error: str | None = None
+    answered: bool = True
+    exception: BaseException | None = None
+
+
+def _failure(exc: BaseException, answered: bool) -> ResolveOutcome:
+    """Build the outcome for a failed query."""
+    # Timeouts first: on Python 3.11+ the built-in TimeoutError is an OSError.
+    if isinstance(exc, (asyncio.TimeoutError, dns.exception.Timeout)):
+        reason = "timeout"
+    elif isinstance(exc, dns.resolver.NoNameservers):
+        reason = "SERVFAIL, refused or no usable nameserver"
+    elif isinstance(exc, OSError):
+        reason = "connection error"
+    else:
+        reason = f"DNS error: {type(exc).__name__}"
+    return ResolveOutcome(error=reason, answered=answered, exception=exc)
+
+
+def _host_outcome(fqdn: str, ips: list[str], cnames: list[str]) -> ResolveOutcome:
+    host = Host(subdomain=fqdn, ips=ips, cnames=cnames)
+    host.refresh_exposure()
+    return ResolveOutcome(host=host)
+
+
+# Names that cannot be encoded are never sent, so they say nothing about the resolver.
+_BAD_NAME_ERRORS = (
+    dns.name.EmptyLabel,
+    dns.name.LabelTooLong,
+    dns.name.NameTooLong,
+    dns.name.IDNAException,
+)
+
+
+async def resolve_with_status(
+    subdomain: str,
+    resolver: dns.asyncresolver.Resolver,
+    timeout: float = 3.0,
+) -> ResolveOutcome:
+    """Resolve `subdomain` via A records first, then CNAME fallback, and classify it."""
+    fqdn = subdomain.strip().lower().rstrip(".")
+
+    try:
+        answers = await asyncio.wait_for(resolver.resolve(fqdn, "A"), timeout=timeout)
+        ips = sorted({rdata.address for rdata in answers})
+    except dns.resolver.NXDOMAIN as exc:
+        # NXDOMAIN with a CNAME inside = dangling CNAME (target missing). Keep the host.
+        dangling = _cnames_from_nxdomain(exc)
+        return _host_outcome(fqdn, [], dangling) if dangling else ResolveOutcome()
+    except dns.resolver.NoAnswer:
+        ips = []
+    except _BAD_NAME_ERRORS:
+        return ResolveOutcome()
+    except (asyncio.TimeoutError, OSError, dns.exception.DNSException) as exc:
+        return _failure(exc, answered=False)
+
+    if ips:
+        return _host_outcome(fqdn, ips, [])
+
+    # No A record answered; fall back to CNAME (important for dangling DNS detection).
+    try:
+        cname_answers = await asyncio.wait_for(
+            resolver.resolve(fqdn, "CNAME"), timeout=timeout
+        )
+        cnames = sorted({rdata.target.to_text().rstrip(".").lower() for rdata in cname_answers})
+    except (dns.resolver.NXDOMAIN, dns.resolver.NoAnswer):
+        return ResolveOutcome()
+    except (asyncio.TimeoutError, OSError, dns.exception.DNSException) as exc:
+        # The resolver did answer the A query, so it is reachable.
+        return _failure(exc, answered=True)
+
+    return _host_outcome(fqdn, [], cnames) if cnames else ResolveOutcome()
+
+
 async def resolve_subdomain(
     subdomain: str,
     resolver: dns.asyncresolver.Resolver,
@@ -121,52 +206,11 @@ async def resolve_subdomain(
     """Resolve `subdomain` via A records first, then CNAME fallback.
 
     Returns a populated `Host` if either A or CNAME records resolve, else `None`.
+    Use `resolve_with_status` to tell a missing name from a resolver failure.
     """
-    fqdn = subdomain.strip().lower().rstrip(".")
-    ips: list[str] = []
-    cnames: list[str] = []
-
-    try:
-        answers = await asyncio.wait_for(resolver.resolve(fqdn, "A"), timeout=timeout)
-        ips = sorted({rdata.address for rdata in answers})
-    except dns.resolver.NXDOMAIN as exc:
-        # NXDOMAIN with a CNAME inside = dangling CNAME (target missing). Keep the host.
-        dangling = _cnames_from_nxdomain(exc)
-        if not dangling:
-            return None
-        host = Host(subdomain=fqdn, cnames=dangling)
-        host.refresh_exposure()
-        return host
-    except (
-        asyncio.TimeoutError,
-        dns.resolver.NoNameservers,
-        dns.exception.Timeout,
-        dns.name.EmptyLabel,
-        dns.name.NameTooLong,
-    ):
-        return None
-    except dns.resolver.NoAnswer:
-        pass
-    except dns.exception.DNSException:
-        return None
-
-    if ips:
-        host = Host(subdomain=fqdn, ips=ips)
-        host.refresh_exposure()
-        return host
-
-    # No A record answered; fall back to CNAME (important for dangling DNS detection).
-    try:
-        cname_answers = await asyncio.wait_for(
-            resolver.resolve(fqdn, "CNAME"), timeout=timeout
-        )
-        cnames = sorted({rdata.target.to_text().rstrip(".").lower() for rdata in cname_answers})
-    except (asyncio.TimeoutError, dns.exception.DNSException):
-        return None
-
-    if not cnames:
-        return None
-
-    host = Host(subdomain=fqdn, cnames=cnames)
-    host.refresh_exposure()
-    return host
+    outcome = await resolve_with_status(subdomain, resolver, timeout)
+    exc = outcome.exception
+    # Socket errors have always propagated to the caller; timeouts have not.
+    if isinstance(exc, OSError) and not isinstance(exc, (asyncio.TimeoutError, TimeoutError)):
+        raise exc
+    return outcome.host

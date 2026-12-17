@@ -7,6 +7,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 
 ## [Unreleased]
 
+### Fixed
+- An unreachable DNS resolver no longer looks like a scan with 0 hosts. When every brute-force query fails, `dns_brute` is `failed`, the error goes to stderr, reports are still written and the exit code is 4. The wildcard stage is skipped in that case.
+- Brute force stops after the first 10 queries if all of them fail.
+- Partial resolver failures are counted in the `dns_brute` status message.
+
 ### Added
 - Subdomain takeover detection (detection only): CNAME chain following, dangling-target checks and, with `--takeover-http`, authorized read-only HTTP fingerprint probes.
 - `--takeover-http` flag (implies `--takeover`).

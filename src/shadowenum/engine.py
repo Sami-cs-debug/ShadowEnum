@@ -55,6 +55,7 @@ class ScanEngine:
         self.config = config
         self.console = console
         self.logger = logger
+        self.resolver_unreachable = False  # set by run()
 
     def prepare(self) -> tuple[Scope | None, logging.Logger]:
         """Stage 1: validate input, load scope, and enforce active-scan consent gate.
@@ -112,6 +113,7 @@ class ScanEngine:
 
         for stage_name, stage_fn in pipeline:
             await self._run_stage(ctx, stage_name, stage_fn)
+        self.resolver_unreachable = ctx.resolver_unreachable
 
         # Ensure every host has up-to-date exposure classification before export.
         for host in ctx.hosts.values():

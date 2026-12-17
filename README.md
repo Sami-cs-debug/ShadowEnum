@@ -152,6 +152,18 @@ securitytrails = "replace-me"
 nvd = "replace-me"
 ```
 
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Success, including a scan that really found 0 hosts |
+| 1 | Runtime error, or `diff --fail-on-new` found changes |
+| 2 | Consent or scope error (nothing was sent) |
+| 3 | Invalid user input |
+| 4 | DNS resolver unreachable: every brute-force query failed |
+
+Code 4 is separate from 1 so scripts can tell "the resolver is down" from other failures. The error is printed to stderr (also with `--silent`), reports are still written, and `dns_brute` shows `failed` in `sources_status`. A query counts as failed on a timeout, SERVFAIL, refusal or connection error; NXDOMAIN and empty answers are normal. If the first 10 queries all fail, the rest of the wordlist is skipped. If only some queries fail, the exit code stays 0 and the `dns_brute` message says how many failed. This check applies only when brute force runs.
+
 ## Subdomain takeover detection
 
 `--takeover` follows each host's CNAME chain (passive DNS) and reports dangling targets. `--takeover-http` also fetches the page of hosts that point to a known provider and looks for that provider's "unclaimed" fingerprint. It needs `--confirm-authorized` and `--scope FILE`.

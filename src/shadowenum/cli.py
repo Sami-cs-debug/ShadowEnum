@@ -5,6 +5,7 @@ Exit codes:
 - 1: runtime error (or `diff --fail-on-new` found changes)
 - 2: consent or scope error (zero packets sent)
 - 3: invalid user input
+- 4: DNS resolver unreachable during brute force (reports are still written)
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ EXIT_OK = 0
 EXIT_RUNTIME_ERROR = 1
 EXIT_SCOPE_ERROR = 2
 EXIT_INVALID_INPUT = 3
+EXIT_RESOLVER_UNREACHABLE = 4
 
 _SUBCOMMANDS = frozenset({"scan", "diff", "watch", "rules"})
 _VALID_FORMATS = frozenset({"json", "csv", "html", "md", "markdown"})
@@ -572,6 +574,16 @@ def main(
     if not config.silent:
         print_summary(result, elapsed, out_console)
 
+    if engine.resolver_unreachable:
+        # Printed even with --silent: 0 hosts here does not mean there are none.
+        error_console.print(
+            f"Error: {result.sources_status['dns_brute'].message}",
+            style="bold red",
+            markup=False,
+            highlight=False,
+            soft_wrap=True,
+        )
+
     if config.output_formats:
         write_reports(
             result=result,
@@ -580,4 +592,4 @@ def main(
             console=None if config.silent else out_console,
         )
 
-    return EXIT_OK
+    return EXIT_RESOLVER_UNREACHABLE if engine.resolver_unreachable else EXIT_OK
